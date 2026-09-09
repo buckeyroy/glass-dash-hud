@@ -84,7 +84,7 @@ export default function Home() {
       </div>
 
       {/* Dashboard */}
-      <main className="flex h-[820px] w-[1360px] max-w-[calc(100vw-80px)] max-h-[calc(100vh-80px)] gap-6">
+      <main className="flex h-screen w-full flex-col gap-6 overflow-auto p-4 lg:h-[820px] lg:w-[1360px] lg:max-h-[calc(100vh-80px)] lg:max-w-[calc(100vw-80px)] lg:flex-row lg:overflow-visible lg:p-0">
         {/* Sidebar */}
         <aside className="glass-strong flex w-[220px] flex-col justify-between rounded-3xl p-5">
           <div className="space-y-8">
