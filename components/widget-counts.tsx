@@ -65,6 +65,7 @@ class CountsStore {
 }
 
 const store = new CountsStore();
+const EMPTY_COUNTS: Counts = {};
 
 function subscribeCounts(onChange: () => void) {
   const unsubscribe = store.subscribe(() => onChange());
@@ -89,7 +90,7 @@ export function WidgetCountsProvider({ children }: { children: ReactNode }) {
   const counts = useSyncExternalStore(
     subscribeCounts,
     () => store.getSnapshot(),
-    () => ({})
+    () => EMPTY_COUNTS
   );
 
   const value = useMemo(
