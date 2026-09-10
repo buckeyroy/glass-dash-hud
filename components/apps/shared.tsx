@@ -10,7 +10,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
-    <article className="glass flex min-h-0 flex-1 flex-col rounded-[28px] p-6 sm:p-8">
+    <article className="flex min-h-0 flex-1 flex-col">
       <header className="mb-5 flex items-end justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         <span className="text-sm text-white/70">{meta}</span>

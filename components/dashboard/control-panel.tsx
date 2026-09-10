@@ -185,7 +185,7 @@ export function ControlPanel() {
           </Avatar>
         </aside>
 
-        <main className="glass-strong flex min-h-[min(760px,calc(100vh-48px))] min-w-0 flex-1 flex-col rounded-[32px] p-5 sm:p-8">
+        <main className="flex min-h-[min(820px,calc(100vh-48px))] min-w-0 flex-1 flex-col rounded-[32px] bg-[#14131c]/88 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.35)] ring-1 ring-white/8 sm:p-8">
           <header className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">
@@ -271,13 +271,11 @@ export function ControlPanel() {
           <div key={panel} className="board-slide mt-8 flex min-h-0 flex-1 flex-col">
             {panel === "apps" ? (
               appView === "home" ? (
-                <AppsHome
-                  tiles={appTiles}
-                  query={query}
-                  onOpen={(id) => setAppView(id)}
-                />
+                <AppsHome tiles={appTiles} query={query} />
               ) : (
-                <AppStage id={appView} />
+                <div className="glass flex min-h-0 flex-1 flex-col rounded-[28px] p-6 sm:p-8">
+                  <AppStage id={appView} />
+                </div>
               )
             ) : aiView === "home" ? (
               <AiHome
@@ -285,14 +283,13 @@ export function ControlPanel() {
                   id: tool.id,
                   label: tool.label,
                   blurb: tool.blurb,
-                  icon: aiIcon(tool.id),
-                  onOpen: () => setAiView(tool.id),
-                  featured: tool.id === "huggingface",
                 }))}
                 empty="No tools match that search."
               />
             ) : (
-              <AiStage id={aiView} />
+              <div className="glass flex min-h-0 flex-1 flex-col rounded-[28px] p-6 sm:p-8">
+                <AiStage id={aiView} />
+              </div>
             )}
           </div>
         </main>

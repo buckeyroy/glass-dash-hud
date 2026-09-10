@@ -1,6 +1,6 @@
 # Apex — Modular Control Panel
 
-A glassmorphic React control surface with two quiet panels: **Apps** and **AI**. Home screens use large list widgets instead of a wall of tiles.
+A glassmorphic React control surface with two quiet panels: **Apps** and **AI**. Home is a featured-card grid. Click a card and it enlarges while the others slip back and fold behind.
 
 ## Apps panel
 

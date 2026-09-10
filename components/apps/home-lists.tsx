@@ -1,83 +1,98 @@
 "use client";
 
-import type { ComponentType } from "react";
-import { EmailInboxList } from "@/components/apps/mock-apps";
+import { useCallback, useMemo, useState } from "react";
+import {
+  DropboxList,
+  EmailInboxList,
+  GoogleCloudList,
+  WhatsAppList,
+} from "@/components/apps/mock-apps";
 import {
   HackerNewsList,
   HuggingFaceList,
   RssHeadlineList,
 } from "@/components/apps/live-apps";
-import { WidgetShell } from "@/components/apps/shared";
-import { HOME_LIST_APPS, type AppId, type AppMeta } from "@/lib/apps";
+import { ExpandingBoard, type BoardCard } from "@/components/apps/expanding-board";
+import { AI_TOOLS, type AiToolId } from "@/lib/ai-tools";
+import { type AppId, type AppMeta } from "@/lib/apps";
+import { assertNever } from "@/lib/types";
+import { AiStage } from "@/components/ai/ai-stage";
+
+const APP_GRADIENTS: Record<Exclude<AppId, "home">, string> = {
+  email: "linear-gradient(135deg, #7c5cff 0%, #f3b6d8 100%)",
+  hackernews: "linear-gradient(135deg, #fb923c 0%, #f43f5e 100%)",
+  rss: "linear-gradient(135deg, #38bdf8 0%, #6366f1 100%)",
+  gcloud: "linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%)",
+  dropbox: "linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)",
+  whatsapp: "linear-gradient(135deg, #4ade80 0%, #14b8a6 100%)",
+};
+
+const AI_GRADIENTS: Record<Exclude<AiToolId, "home">, string> = {
+  huggingface: "linear-gradient(135deg, #fbbf24 0%, #f97316 100%)",
+  webllm: "linear-gradient(135deg, #a78bfa 0%, #6366f1 100%)",
+  hfnews: "linear-gradient(135deg, #fb7185 0%, #c084fc 100%)",
+  spaces: "linear-gradient(135deg, #22d3ee 0%, #818cf8 100%)",
+  tools: "linear-gradient(135deg, #94a3b8 0%, #64748b 100%)",
+  tts: "linear-gradient(135deg, #34d399 0%, #2dd4bf 100%)",
+};
+
+function appPreview(id: Exclude<AppId, "home">) {
+  switch (id) {
+    case "email":
+      return <EmailInboxList />;
+    case "hackernews":
+      return <HackerNewsList />;
+    case "rss":
+      return <RssHeadlineList />;
+    case "gcloud":
+      return <GoogleCloudList />;
+    case "dropbox":
+      return <DropboxList />;
+    case "whatsapp":
+      return <WhatsAppList />;
+    default:
+      return assertNever(id);
+  }
+}
 
 export function AppsHome({
   tiles,
   query,
-  onOpen,
 }: {
   tiles: AppMeta[];
   query: string;
-  onOpen: (id: Exclude<AppId, "home">) => void;
 }) {
-  const q = query.trim().toLowerCase();
-  const matches = (haystack: string) => !q || haystack.toLowerCase().includes(q);
-  const showEmail = matches("email incoming mail inbox messages");
-  const showHn = matches("hacker news stories headlines hackernews");
-  const showRss = matches("news rss bbc headlines world");
-
-  const extraTiles = tiles.filter((app) => !HOME_LIST_APPS.includes(app.id));
-
-  if (q && !showEmail && !showHn && !showRss && extraTiles.length === 0) {
-    return <p className="text-sm text-white/70">No apps match that search.</p>;
+  const [focus, setFocus] = useState<string | null>(null);
+  const onFocus = useCallback((id: string | null) => setFocus(id), []);
+  if (focus && !tiles.some((app) => app.id === focus)) {
+    setFocus(null);
   }
 
+  const cards = useMemo<BoardCard[]>(() => {
+    return tiles.map((app) => ({
+      id: app.id,
+      title: app.label,
+      kicker: app.blurb,
+      gradient: APP_GRADIENTS[app.id],
+      children: appPreview(app.id),
+    }));
+  }, [tiles]);
+
   return (
-    <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        {showEmail ? (
-          <WidgetShell
-            title="Incoming mail"
-            meta="5 messages · 3 unread"
-            onOpen={() => onOpen("email")}
-          >
-            <EmailInboxList />
-          </WidgetShell>
-        ) : null}
-        {showHn ? (
-          <WidgetShell
-            title="Hacker News"
-            meta="Top 5 stories"
-            onOpen={() => onOpen("hackernews")}
-          >
-            <HackerNewsList />
-          </WidgetShell>
-        ) : null}
-      </div>
-      {showRss ? (
-        <WidgetShell
-          title="News RSS"
-          meta="BBC World · 5 headlines"
-          onOpen={() => onOpen("rss")}
-        >
-          <RssHeadlineList />
-        </WidgetShell>
-      ) : null}
-      {extraTiles.length > 0 ? (
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {extraTiles.map((app) => (
-            <button
-              key={app.id}
-              type="button"
-              onClick={() => onOpen(app.id)}
-              className="glass rounded-3xl p-5 text-left transition hover:bg-white/10"
-            >
-              <span className="block font-semibold">{app.label}</span>
-              <span className="mt-1 block text-sm text-white/70">{app.blurb}</span>
-            </button>
-          ))}
-        </section>
-      ) : null}
-    </div>
+    <ExpandingBoard
+      cards={cards}
+      focus={focus}
+      onFocus={onFocus}
+      banner={
+        query.trim()
+          ? undefined
+          : {
+              title: "Mail and headlines on one desk",
+              subtitle:
+                "Click a card to enlarge it. The others slip back and fold behind.",
+            }
+      }
+    />
   );
 }
 
@@ -86,67 +101,48 @@ export function AiHome({
   empty,
 }: {
   items: {
-    id: string;
+    id: Exclude<AiToolId, "home">;
     label: string;
     blurb: string;
-    icon: ComponentType<{ className?: string }>;
-    onOpen: () => void;
-    featured?: boolean;
   }[];
   empty: string;
 }) {
+  const [focus, setFocus] = useState<string | null>(null);
+  const onFocus = useCallback((id: string | null) => setFocus(id), []);
+
   if (items.length === 0) {
     return <p className="text-sm text-white/70">{empty}</p>;
   }
 
-  const featured = items.find((item) => item.featured) ?? items[0];
-  const rest = items.filter((item) => item.id !== featured.id);
+  const cards = items.map((tool) => ({
+    id: tool.id,
+    title: tool.label,
+    kicker: tool.blurb,
+    gradient: AI_GRADIENTS[tool.id],
+    children:
+      focus === tool.id ? (
+        <AiStage id={tool.id} />
+      ) : tool.id === "huggingface" ? (
+        <HuggingFaceList limit={5} />
+      ) : (
+        <p className="text-sm leading-6 text-white/70">{tool.blurb}</p>
+      ),
+  }));
 
   return (
-    <div className="flex flex-col gap-5">
-      {featured.id === "huggingface" ? (
-        <WidgetShell
-          title="Hugging Face"
-          meta="Trending models on the Hub"
-          onOpen={featured.onOpen}
-        >
-          <HuggingFaceList limit={5} />
-        </WidgetShell>
-      ) : (
-        <button
-          type="button"
-          onClick={featured.onOpen}
-          className="glass flex min-h-[180px] items-start gap-5 rounded-[28px] p-7 text-left transition hover:bg-white/10"
-        >
-          <span className="flex h-14 w-14 items-center justify-center rounded-3xl bg-orange-400 text-slate-950">
-            <featured.icon className="h-7 w-7" />
-          </span>
-          <span>
-            <span className="block text-2xl font-semibold tracking-tight">
-              {featured.label}
-            </span>
-            <span className="mt-2 block text-base text-white/75">{featured.blurb}</span>
-          </span>
-        </button>
-      )}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {rest.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={item.onOpen}
-            className="glass flex min-h-[120px] items-start gap-4 rounded-[28px] p-6 text-left transition hover:bg-white/10"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/8">
-              <item.icon className="h-5 w-5 text-orange-300" />
-            </span>
-            <span>
-              <span className="block text-lg font-semibold">{item.label}</span>
-              <span className="mt-1 block text-sm text-white/70">{item.blurb}</span>
-            </span>
-          </button>
-        ))}
-      </section>
-    </div>
+    <ExpandingBoard
+      cards={cards}
+      focus={focus}
+      onFocus={onFocus}
+      banner={
+        items.length === AI_TOOLS.length
+          ? {
+              title: "Hugging Face and the rest of the AI shelf",
+              subtitle:
+                "Open a card and the others fold away. Hugging Face lives on this panel.",
+            }
+          : undefined
+      }
+    />
   );
 }

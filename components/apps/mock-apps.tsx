@@ -38,6 +38,36 @@ export function EmailApp() {
   );
 }
 
+export function GoogleCloudList() {
+  return (
+    <RowList>
+      <MockRow title="apex-control" meta="Project · us-central1" />
+      <MockRow title="Compute" meta="2 VMs idle" />
+      <MockRow title="Cloud Storage" meta="3 buckets" />
+    </RowList>
+  );
+}
+
+export function DropboxList() {
+  return (
+    <RowList>
+      <MockRow title="/Field/notes-sept.txt" meta="12 KB" />
+      <MockRow title="/Photos/camp-radio.jpg" meta="2.4 MB" />
+      <MockRow title="/Backups/conky-scripts.zip" meta="860 KB" />
+    </RowList>
+  );
+}
+
+export function WhatsAppList() {
+  return (
+    <RowList>
+      <MockRow title="Ops room" meta="Radio check at 07:10" />
+      <MockRow title="Liam" meta="Can you review the PR?" />
+      <MockRow title="Family" meta="Landed · 1h" />
+    </RowList>
+  );
+}
+
 export function GoogleCloudApp() {
   return (
     <AppShell title="Google Cloud" meta="Not connected">
@@ -46,11 +76,7 @@ export function GoogleCloudApp() {
         for project health once you add a service account.
       </StatusLine>
       <div className="mt-4">
-        <RowList>
-          <MockRow title="apex-control" meta="Project · us-central1" />
-          <MockRow title="Compute" meta="2 VMs idle" />
-          <MockRow title="Cloud Storage" meta="3 buckets" />
-        </RowList>
+        <GoogleCloudList />
       </div>
     </AppShell>
   );
@@ -63,11 +89,7 @@ export function DropboxApp() {
         Dropbox OAuth is not configured. These files are mock placeholders.
       </StatusLine>
       <div className="mt-4">
-        <RowList>
-          <MockRow title="/Field/notes-sept.txt" meta="12 KB" />
-          <MockRow title="/Photos/camp-radio.jpg" meta="2.4 MB" />
-          <MockRow title="/Backups/conky-scripts.zip" meta="860 KB" />
-        </RowList>
+        <DropboxList />
       </div>
     </AppShell>
   );
@@ -80,11 +102,7 @@ export function WhatsAppApp() {
         WhatsApp Cloud API needs a business token. Chats below are local mocks.
       </StatusLine>
       <div className="mt-4">
-        <RowList>
-          <MockRow title="Ops room" meta="Radio check at 07:10" />
-          <MockRow title="Liam" meta="Can you review the PR?" />
-          <MockRow title="Family" meta="Landed · 1h" />
-        </RowList>
+        <WhatsAppList />
       </div>
     </AppShell>
   );
