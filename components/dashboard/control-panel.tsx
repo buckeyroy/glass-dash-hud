@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 import {
   Bell,
   Box,
@@ -12,14 +12,21 @@ import {
   Rss,
   Search,
   Sparkles,
+  Cpu,
+  AudioLines,
+  AppWindow,
+  Wrench,
+  Bot,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { APPS, type AppId } from "@/lib/apps";
+import { AI_TOOLS, type AiToolId, type PanelId } from "@/lib/ai-tools";
 import { AppStage } from "@/components/apps/app-stage";
+import { AiStage } from "@/components/ai/ai-stage";
 import { assertNever } from "@/lib/types";
 
-const ICONS = {
+const APP_ICONS: Record<AppId, ComponentType<{ className?: string }>> = {
   home: LayoutDashboard,
   email: Mail,
   gcloud: Cloud,
@@ -28,7 +35,16 @@ const ICONS = {
   huggingface: Sparkles,
   rss: Rss,
   hackernews: Newspaper,
-} as const;
+};
+
+const AI_ICONS: Record<AiToolId, ComponentType<{ className?: string }>> = {
+  home: LayoutDashboard,
+  webllm: Bot,
+  hfnews: Newspaper,
+  spaces: AppWindow,
+  tools: Wrench,
+  tts: AudioLines,
+};
 
 function greeting() {
   const hour = new Date().getHours();
@@ -47,14 +63,30 @@ function appIcon(id: AppId) {
     case "huggingface":
     case "rss":
     case "hackernews":
-      return ICONS[id];
+      return APP_ICONS[id];
+    default:
+      return assertNever(id);
+  }
+}
+
+function aiIcon(id: AiToolId) {
+  switch (id) {
+    case "home":
+    case "webllm":
+    case "hfnews":
+    case "spaces":
+    case "tools":
+    case "tts":
+      return AI_ICONS[id];
     default:
       return assertNever(id);
   }
 }
 
 export function ControlPanel() {
-  const [view, setView] = useState<AppId>("home");
+  const [panel, setPanel] = useState<PanelId>("apps");
+  const [appView, setAppView] = useState<AppId>("home");
+  const [aiView, setAiView] = useState<AiToolId>("home");
   const [query, setQuery] = useState("");
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
@@ -62,7 +94,7 @@ export function ControlPanel() {
     day: "numeric",
   }).format(new Date());
 
-  const tiles = useMemo(() => {
+  const appTiles = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return APPS;
     return APPS.filter(
@@ -72,7 +104,27 @@ export function ControlPanel() {
     );
   }, [query]);
 
-  const nav = [{ id: "home" as const, label: "Home" }, ...APPS];
+  const aiTiles = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return AI_TOOLS;
+    return AI_TOOLS.filter(
+      (tool) =>
+        tool.label.toLowerCase().includes(q) ||
+        tool.blurb.toLowerCase().includes(q)
+    );
+  }, [query]);
+
+  function openPanel(next: PanelId) {
+    setPanel(next);
+    setQuery("");
+    if (next === "apps") setAppView("home");
+    if (next === "ai") setAiView("home");
+  }
+
+  const sidebar =
+    panel === "apps"
+      ? [{ id: "home" as const, label: "Home" }, ...APPS]
+      : [{ id: "home" as const, label: "Home" }, ...AI_TOOLS];
 
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-3 py-6 sm:px-8">
@@ -85,18 +137,32 @@ export function ControlPanel() {
       <div className="flex w-full max-w-[1180px] items-stretch gap-4">
         <aside className="glass hidden w-[72px] shrink-0 flex-col items-center justify-between rounded-[28px] py-5 lg:flex">
           <div className="flex flex-col items-center gap-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-400 text-sm font-bold text-slate-950">
-              A
-            </div>
+            <button
+              type="button"
+              onClick={() => openPanel(panel === "apps" ? "ai" : "apps")}
+              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-400 text-sm font-bold text-slate-950"
+              aria-label="Switch panel"
+            >
+              {panel === "apps" ? "A" : <Cpu className="h-4 w-4" />}
+            </button>
             <nav className="flex flex-col gap-2">
-              {nav.map((item) => {
-                const Icon = appIcon(item.id);
-                const active = view === item.id;
+              {sidebar.map((item) => {
+                const Icon =
+                  panel === "apps"
+                    ? appIcon(item.id as AppId)
+                    : aiIcon(item.id as AiToolId);
+                const active =
+                  panel === "apps"
+                    ? appView === item.id
+                    : aiView === item.id;
                 return (
                   <button
-                    key={item.id}
+                    key={`${panel}-${item.id}`}
                     type="button"
-                    onClick={() => setView(item.id)}
+                    onClick={() => {
+                      if (panel === "apps") setAppView(item.id as AppId);
+                      else setAiView(item.id as AiToolId);
+                    }}
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
                     className={`flex h-10 w-10 items-center justify-center rounded-2xl transition ${
@@ -124,15 +190,41 @@ export function ControlPanel() {
               <h1 className="text-2xl font-semibold tracking-tight">
                 {greeting()}, Alex
               </h1>
-              <p className="mt-1 text-sm text-white/70">{today}</p>
+              <p className="mt-1 text-sm text-white/70">
+                {today} · {panel === "apps" ? "Apps panel" : "AI tools panel"}
+              </p>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="glass-subtle flex h-10 w-[200px] items-center gap-2 rounded-full px-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex rounded-full bg-white/8 p-1">
+                <button
+                  type="button"
+                  onClick={() => openPanel("apps")}
+                  className={`rounded-full px-3 py-1.5 text-sm ${
+                    panel === "apps"
+                      ? "bg-orange-400 text-slate-950"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  Apps
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openPanel("ai")}
+                  className={`rounded-full px-3 py-1.5 text-sm ${
+                    panel === "ai"
+                      ? "bg-orange-400 text-slate-950"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  AI
+                </button>
+              </div>
+              <div className="glass-subtle flex h-10 w-[180px] items-center gap-2 rounded-full px-3">
                 <Search className="h-4 w-4 text-white/70" />
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search apps"
+                  placeholder={panel === "apps" ? "Search apps" : "Search tools"}
                   className="h-full border-0 bg-transparent p-0 text-sm text-white placeholder:text-white/55 focus-visible:ring-0"
                 />
               </div>
@@ -142,20 +234,26 @@ export function ControlPanel() {
                 className="relative flex h-10 w-10 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
               >
                 <Bell className="h-4 w-4" />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-orange-400" />
               </button>
             </div>
           </header>
 
           <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
-            {nav.map((item) => {
-              const Icon = appIcon(item.id);
-              const active = view === item.id;
+            {sidebar.map((item) => {
+              const Icon =
+                panel === "apps"
+                  ? appIcon(item.id as AppId)
+                  : aiIcon(item.id as AiToolId);
+              const active =
+                panel === "apps" ? appView === item.id : aiView === item.id;
               return (
                 <button
-                  key={item.id}
+                  key={`m-${panel}-${item.id}`}
                   type="button"
-                  onClick={() => setView(item.id)}
+                  onClick={() => {
+                    if (panel === "apps") setAppView(item.id as AppId);
+                    else setAiView(item.id as AiToolId);
+                  }}
                   className={`flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
                     active
                       ? "bg-orange-400 text-slate-950"
@@ -169,41 +267,77 @@ export function ControlPanel() {
             })}
           </nav>
 
-          {view === "home" ? (
-            <section className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {tiles.length === 0 ? (
-                <p className="text-sm text-white/70">No apps match that search.</p>
+          <div key={panel} className="board-slide mt-8 flex min-h-0 flex-1 flex-col">
+            {panel === "apps" ? (
+              appView === "home" ? (
+                <TileGrid
+                  items={appTiles.map((app) => ({
+                    id: app.id,
+                    label: app.label,
+                    blurb: app.blurb,
+                    icon: appIcon(app.id),
+                    onOpen: () => setAppView(app.id),
+                  }))}
+                  empty="No apps match that search."
+                />
               ) : (
-                tiles.map((app) => {
-                  const Icon = appIcon(app.id);
-                  return (
-                    <button
-                      key={app.id}
-                      type="button"
-                      onClick={() => setView(app.id)}
-                      className="glass flex items-start gap-3 rounded-3xl p-4 text-left transition hover:bg-white/10"
-                    >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/8">
-                        <Icon className="h-4 w-4 text-orange-300" />
-                      </span>
-                      <span>
-                        <span className="block font-semibold">{app.label}</span>
-                        <span className="mt-1 block text-sm text-white/70">
-                          {app.blurb}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </section>
-          ) : (
-            <section className="mt-8 flex min-h-0 flex-1">
-              <AppStage id={view} />
-            </section>
-          )}
+                <AppStage id={appView} />
+              )
+            ) : aiView === "home" ? (
+              <TileGrid
+                items={aiTiles.map((tool) => ({
+                  id: tool.id,
+                  label: tool.label,
+                  blurb: tool.blurb,
+                  icon: aiIcon(tool.id),
+                  onOpen: () => setAiView(tool.id),
+                }))}
+                empty="No tools match that search."
+              />
+            ) : (
+              <AiStage id={aiView} />
+            )}
+          </div>
         </main>
       </div>
     </div>
+  );
+}
+
+function TileGrid({
+  items,
+  empty,
+}: {
+  items: {
+    id: string;
+    label: string;
+    blurb: string;
+    icon: ComponentType<{ className?: string }>;
+    onOpen: () => void;
+  }[];
+  empty: string;
+}) {
+  if (items.length === 0) {
+    return <p className="text-sm text-white/70">{empty}</p>;
+  }
+  return (
+    <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={item.onOpen}
+          className="glass flex items-start gap-3 rounded-3xl p-4 text-left transition hover:bg-white/10"
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/8">
+            <item.icon className="h-4 w-4 text-orange-300" />
+          </span>
+          <span>
+            <span className="block font-semibold">{item.label}</span>
+            <span className="mt-1 block text-sm text-white/70">{item.blurb}</span>
+          </span>
+        </button>
+      ))}
+    </section>
   );
 }

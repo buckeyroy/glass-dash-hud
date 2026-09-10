@@ -15,6 +15,16 @@ Sidebar launcher, one app open at a time:
 
 Home is a quiet tile grid. Search filters those tiles.
 
+## AI tools panel
+
+Switch **Apps / AI** in the header (or the orange mark on the rail):
+
+- **Web LLMs** — pick a WebLLM / Transformers.js model (choice is saved; runtime not loaded yet)
+- **HF News** — Hugging Face daily papers
+- **Spaces** — search and open Spaces
+- **Tools** — MCP / tool Spaces
+- **Web TTS** — browser speech plus Hub text-to-speech models
+
 ## Run
 
 ```bash
