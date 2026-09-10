@@ -41,7 +41,7 @@ export function resolveAddress(
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
-  if (looksLikeUrl(trimmed) && quick === "web") {
+  if (looksLikeUrl(trimmed)) {
     const href = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     return { kind: "url", href, display: href, query: trimmed };
   }

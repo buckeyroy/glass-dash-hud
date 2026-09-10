@@ -2,7 +2,9 @@
 
 A glassmorphic React control surface with **Apps**, **AI**, and **Browser** panels. Home is a featured-card grid. Click a card and it enlarges while the others slip back and fold behind.
 
-An address bar sits across the top for quick web searches or a URL. Search results land in the Browser panel.
+An address bar floats above the glass panel for quick web searches or a URL. Search results land in the Browser panel.
+
+The room wallpaper shows through the glass. Use the sliders on the floating bar to change panel tint, transparency, blur, and how dim the desktop is. Choices are saved in the browser.
 
 ## Apps panel
 

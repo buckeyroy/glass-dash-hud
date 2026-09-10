@@ -28,6 +28,7 @@ import { AiHome, AppsHome } from "@/components/apps/home-lists";
 import { AiStage } from "@/components/ai/ai-stage";
 import { AddressBar } from "@/components/browser/address-bar";
 import { BrowserPanel } from "@/components/browser/browser-panel";
+import { useAppearance } from "@/hooks/use-appearance";
 import {
   BROWSER_BOOKMARKS,
   panelLabel,
@@ -128,6 +129,7 @@ export function ControlPanel() {
   const [address, setAddress] = useState("");
   const [quick, setQuick] = useState<QuickSearchId>("web");
   const [browserTarget, setBrowserTarget] = useState<BrowserTarget | null>(null);
+  const { appearance, update: updateAppearance } = useAppearance();
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "short",
@@ -195,15 +197,26 @@ export function ControlPanel() {
         : [{ id: "home" as const, label: "Start" }, ...BROWSER_BOOKMARKS];
 
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-3 py-6 sm:px-8">
-      <div className="pointer-events-none fixed inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,#3b1d6e_0%,transparent_42%),radial-gradient(circle_at_82%_12%,#0e7490_0%,transparent_38%),linear-gradient(165deg,#0a0714_0%,#0b1224_50%,#071820_100%)]" />
-        <div className="absolute left-24 top-28 h-96 w-96 rounded-full bg-fuchsia-500/20 blur-[110px]" />
-        <div className="absolute bottom-16 right-16 h-80 w-80 rounded-full bg-cyan-400/18 blur-[110px]" />
+    <div className="relative flex min-h-screen w-full flex-col items-center justify-center gap-4 overflow-hidden px-3 py-6 sm:px-8">
+      <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
+
+      <div className="w-full max-w-[1360px]">
+        <AddressBar
+          value={address}
+          quick={quick}
+          onValue={setAddress}
+          onQuick={(id) => {
+            setQuick(id);
+            if (address.trim()) runAddress(id);
+          }}
+          onSubmit={() => runAddress()}
+          appearance={appearance}
+          onAppearance={updateAppearance}
+        />
       </div>
 
       <div className="flex w-full max-w-[1360px] items-stretch gap-4">
-        <aside className="glass hidden w-[72px] shrink-0 flex-col items-center justify-between rounded-[28px] py-5 lg:flex">
+        <aside className="glass-panel hidden w-[72px] shrink-0 flex-col items-center justify-between rounded-[28px] py-5 lg:flex">
           <div className="flex flex-col items-center gap-4">
             <button
               type="button"
@@ -253,7 +266,7 @@ export function ControlPanel() {
           </Avatar>
         </aside>
 
-        <main className="flex min-h-[min(820px,calc(100vh-48px))] min-w-0 flex-1 flex-col rounded-[32px] bg-[#14131c]/88 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.35)] ring-1 ring-white/8 sm:p-8">
+        <main className="glass-panel flex min-h-[min(760px,calc(100vh-160px))] min-w-0 flex-1 flex-col rounded-[32px] p-5 shadow-[0_28px_80px_rgba(0,0,0,0.35)] sm:p-8">
           <header className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">
@@ -319,17 +332,6 @@ export function ControlPanel() {
               </button>
             </div>
           </header>
-
-          <AddressBar
-            value={address}
-            quick={quick}
-            onValue={setAddress}
-            onQuick={(id) => {
-              setQuick(id);
-              if (address.trim()) runAddress(id);
-            }}
-            onSubmit={() => runAddress()}
-          />
 
           <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
             {sidebar.map((item) => {
