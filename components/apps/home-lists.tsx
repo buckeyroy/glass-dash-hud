@@ -19,6 +19,7 @@ import { type AppId, type AppMeta } from "@/lib/apps";
 import { assertNever } from "@/lib/types";
 import { AiStage } from "@/components/ai/ai-stage";
 import { useWidgetOrder } from "@/hooks/use-widget-order";
+import { HOME_LIST_APPS } from "@/lib/apps";
 
 const APP_ACCENTS: Record<Exclude<AppId, "home">, string> = {
   email: "#67e8f9",
@@ -105,7 +106,7 @@ export function AppsHome({
   const { order, reorderPinned, unpin } = useWidgetOrder(
     "apex-apps-widgets-v1",
     allIds,
-    ["email", "hackernews", "rss"]
+    HOME_LIST_APPS
   );
 
   const cards = useMemo<BoardCard[]>(() => {

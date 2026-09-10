@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 export type WidgetOrder = {
   pinned: string[];
@@ -123,6 +123,14 @@ export function useWidgetOrder(
   allIds: string[],
   defaultPinned: string[]
 ) {
+  const serverSnapshot = useMemo(
+    () => ({
+      pinned: defaultPinned,
+      unpinned: allIds.filter((id) => !defaultPinned.includes(id)),
+    }),
+    [allIds, defaultPinned]
+  );
+
   const order = useSyncExternalStore(
     useCallback(
       (listener: () => void) => {
@@ -151,10 +159,7 @@ export function useWidgetOrder(
       () => getStore(key, allIds, defaultPinned).getSnapshot(),
       [key, allIds, defaultPinned]
     ),
-    () => ({
-      pinned: defaultPinned,
-      unpinned: allIds.filter((id) => !defaultPinned.includes(id)),
-    })
+    () => serverSnapshot
   );
 
   const update = useCallback(
