@@ -8,7 +8,7 @@ The room wallpaper shows through the glass. Use the sliders on the floating bar 
 
 Widget headers use neutral blue glass with restrained green and cyan accents. Cards cast a deeper shadow so each widget reads as a distinct surface without adding another navigation layer.
 
-Each widget exposes a quiet online status and manual refresh action. Opening one widget unmounts the other live previews so hidden feeds stop fetching. The active workspace, selected app, and sidebar mode persist across reloads.
+Each widget exposes a quiet online status and manual refresh action. Opening one widget unmounts the other live previews so hidden feeds stop fetching. The active workspace, selected app, and sidebar mode persist across reloads. Primary widgets refresh automatically every 5 minutes and report live counts to the sidebar.
 
 ## Apps panel
 
@@ -36,6 +36,12 @@ Hugging Face lives here, not on Apps:
 - Quick scopes: Web, Wikipedia, Hacker News, Hugging Face
 - Search results via `/api/web-search` (DuckDuckGo HTML)
 - Bookmarks in the rail; pages that block iframes open in a new tab
+
+## Navigation
+
+- **Command palette** — press `Cmd+K` / `Ctrl+K` to jump to any workspace, app, AI tool, or bookmark
+- **Drag-and-drop** — drag the grip handle on a primary widget to reorder; drop on the launcher strip to unpin; click the pin icon on a launcher item to pin it back
+- **Mobile** — below the `lg` breakpoint the workspace switcher becomes a floating bottom rail and the main area keeps a single-column widget stack
 
 ## Connecting services
 
