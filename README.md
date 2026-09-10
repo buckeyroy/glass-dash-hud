@@ -4,12 +4,16 @@ A glassmorphic React control surface for stacked workspaces, pin-able widgets, a
 
 Figma file: [Glassmorphic App Dashboard](https://www.figma.com/design/ILhdr0Frhkg1nldwRFeQFy)
 
-## What you can do
+## Apps
 
-- A slim floating sidebar: Home, Email, Chat
-- Two apps on the glass board — inbox and chat — plus three quiet status chips
-- Search that filters those apps
-- Live CPU / memory numbers from a mock adapter (same JSON shape a local service would send later)
+Sidebar launcher, one app open at a time:
+
+- **Email, Google Cloud, Dropbox, WhatsApp** — local mock panels (OAuth/API keys not configured)
+- **Hugging Face** — live Hub model browser (`/api/huggingface`)
+- **News RSS** — BBC World via `/api/rss`
+- **Hacker News** — top stories via `/api/hacker-news`
+
+Home is a quiet tile grid. Search filters those tiles.
 
 ## Run
 

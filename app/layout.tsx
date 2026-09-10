@@ -10,7 +10,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Apex — Control Panel",
   description:
-    "Modular glass control panel with stacked boards, pin-able widgets, and live mock system monitors.",
+    "Glass control panel for email, Google Cloud, Dropbox, WhatsApp, Hugging Face, news RSS, and Hacker News.",
 };
 
 export default function RootLayout({

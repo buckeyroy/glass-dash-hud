@@ -1,29 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Bell,
-  Cpu,
+  Box,
+  Cloud,
   LayoutDashboard,
   Mail,
-  MemoryStick,
-  MessageSquare,
+  MessageCircle,
+  Newspaper,
+  Rss,
   Search,
+  Sparkles,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { useMetrics } from "@/hooks/use-metrics";
-import { CommsWidgetBody } from "@/components/widgets/comms-widgets";
-import type { WidgetType } from "@/lib/types";
+import { APPS, type AppId } from "@/lib/apps";
+import { AppStage } from "@/components/apps/app-stage";
 import { assertNever } from "@/lib/types";
 
-type View = "home" | "email" | "chat";
-
-const NAV: { id: View; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: "home", label: "Home", icon: LayoutDashboard },
-  { id: "email", label: "Email", icon: Mail },
-  { id: "chat", label: "Chat", icon: MessageSquare },
-];
+const ICONS = {
+  home: LayoutDashboard,
+  email: Mail,
+  gcloud: Cloud,
+  dropbox: Box,
+  whatsapp: MessageCircle,
+  huggingface: Sparkles,
+  rss: Rss,
+  hackernews: Newspaper,
+} as const;
 
 function greeting() {
   const hour = new Date().getHours();
@@ -32,9 +37,24 @@ function greeting() {
   return "Good evening";
 }
 
+function appIcon(id: AppId) {
+  switch (id) {
+    case "home":
+    case "email":
+    case "gcloud":
+    case "dropbox":
+    case "whatsapp":
+    case "huggingface":
+    case "rss":
+    case "hackernews":
+      return ICONS[id];
+    default:
+      return assertNever(id);
+  }
+}
+
 export function ControlPanel() {
-  const metrics = useMetrics();
-  const [view, setView] = useState<View>("home");
+  const [view, setView] = useState<AppId>("home");
   const [query, setQuery] = useState("");
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
@@ -42,8 +62,17 @@ export function ControlPanel() {
     day: "numeric",
   }).format(new Date());
 
-  const showEmail = view === "home" || view === "email";
-  const showChat = view === "home" || view === "chat";
+  const tiles = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return APPS;
+    return APPS.filter(
+      (app) =>
+        app.label.toLowerCase().includes(q) ||
+        app.blurb.toLowerCase().includes(q)
+    );
+  }, [query]);
+
+  const nav = [{ id: "home" as const, label: "Home" }, ...APPS];
 
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-3 py-6 sm:px-8">
@@ -54,13 +83,14 @@ export function ControlPanel() {
       </div>
 
       <div className="flex w-full max-w-[1180px] items-stretch gap-4">
-        <aside className="glass hidden w-[72px] shrink-0 flex-col items-center justify-between rounded-[28px] py-6 lg:flex">
-          <div className="flex flex-col items-center gap-6">
+        <aside className="glass hidden w-[72px] shrink-0 flex-col items-center justify-between rounded-[28px] py-5 lg:flex">
+          <div className="flex flex-col items-center gap-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-400 text-sm font-bold text-slate-950">
               A
             </div>
-            <nav className="flex flex-col gap-3">
-              {NAV.map((item) => {
+            <nav className="flex flex-col gap-2">
+              {nav.map((item) => {
+                const Icon = appIcon(item.id);
                 const active = view === item.id;
                 return (
                   <button
@@ -69,13 +99,13 @@ export function ControlPanel() {
                     onClick={() => setView(item.id)}
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
-                    className={`flex h-11 w-11 items-center justify-center rounded-2xl transition ${
+                    className={`flex h-10 w-10 items-center justify-center rounded-2xl transition ${
                       active
                         ? "bg-orange-400 text-slate-950 shadow-[0_0_22px_rgba(251,146,60,0.35)]"
                         : "text-white/70 hover:bg-white/10 hover:text-white"
                     }`}
                   >
-                    <item.icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4" />
                   </button>
                 );
               })}
@@ -102,7 +132,7 @@ export function ControlPanel() {
                 <Input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search"
+                  placeholder="Search apps"
                   className="h-full border-0 bg-transparent p-0 text-sm text-white placeholder:text-white/55 focus-visible:ring-0"
                 />
               </div>
@@ -117,153 +147,63 @@ export function ControlPanel() {
             </div>
           </header>
 
-          <nav className="mt-5 flex gap-2 lg:hidden">
-            {NAV.map((item) => {
+          <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+            {nav.map((item) => {
+              const Icon = appIcon(item.id);
               const active = view === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setView(item.id)}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-2xl px-3 py-2 text-sm ${
+                  className={`flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
                     active
                       ? "bg-orange-400 text-slate-950"
                       : "glass-subtle text-white/80"
                   }`}
                 >
-                  <item.icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" />
                   {item.label}
                 </button>
               );
             })}
           </nav>
 
-          <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <StatChip
-              icon={Cpu}
-              label="CPU"
-              value={`${metrics.cpu.toFixed(0)}%`}
-              meta={`${metrics.cpuTemp.toFixed(0)}°C`}
-            />
-            <StatChip
-              icon={MemoryStick}
-              label="Memory"
-              value={`${metrics.ramUsed.toFixed(1)} GB`}
-              meta={`of ${metrics.ramTotal} GB`}
-            />
-            <StatChip
-              icon={Mail}
-              label="Unread"
-              value="3"
-              meta="Email"
-            />
-          </div>
-
-          <section className="mt-8 grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-2">
-            {showEmail ? (
-              <AppCard
-                type="email"
-                title="Email"
-                query={query}
-                emptyLabel="No matching mail"
-              />
-            ) : null}
-            {showChat ? (
-              <AppCard
-                type="chat"
-                title="Chat"
-                query={query}
-                emptyLabel="No matching chats"
-              />
-            ) : null}
-          </section>
+          {view === "home" ? (
+            <section className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {tiles.length === 0 ? (
+                <p className="text-sm text-white/70">No apps match that search.</p>
+              ) : (
+                tiles.map((app) => {
+                  const Icon = appIcon(app.id);
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onClick={() => setView(app.id)}
+                      className="glass flex items-start gap-3 rounded-3xl p-4 text-left transition hover:bg-white/10"
+                    >
+                      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/8">
+                        <Icon className="h-4 w-4 text-orange-300" />
+                      </span>
+                      <span>
+                        <span className="block font-semibold">{app.label}</span>
+                        <span className="mt-1 block text-sm text-white/70">
+                          {app.blurb}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </section>
+          ) : (
+            <section className="mt-8 flex min-h-0 flex-1">
+              <AppStage id={view} />
+            </section>
+          )}
         </main>
       </div>
     </div>
-  );
-}
-
-function StatChip({
-  icon: Icon,
-  label,
-  value,
-  meta,
-}: {
-  icon: typeof Cpu;
-  label: string;
-  value: string;
-  meta: string;
-}) {
-  return (
-    <div className="glass-subtle flex items-center gap-3 rounded-2xl px-4 py-3">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/8">
-        <Icon className="h-4 w-4 text-orange-300" />
-      </div>
-      <div>
-        <p className="text-xs text-white/70">{label}</p>
-        <p className="text-lg font-semibold leading-tight">{value}</p>
-        <p className="text-xs text-white/65">{meta}</p>
-      </div>
-    </div>
-  );
-}
-
-function AppCard({
-  type,
-  title,
-  query,
-  emptyLabel,
-}: {
-  type: WidgetType;
-  title: string;
-  query: string;
-  emptyLabel: string;
-}) {
-  switch (type) {
-    case "email":
-    case "chat":
-      break;
-    case "cpu":
-    case "ram":
-    case "disk":
-    case "network":
-    case "processes":
-    case "tasks":
-    case "activity":
-    case "uptime":
-      throw new Error(`AppCard is only for email and chat, got ${type}`);
-    default:
-      return assertNever(type);
-  }
-
-  const filtered = filterRows(type, query);
-
-  return (
-    <article className="glass flex min-h-[280px] flex-col rounded-3xl p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-semibold">{title}</h2>
-        <span className="text-xs text-white/65">
-          {type === "email" ? "Inbox" : "Active"}
-        </span>
-      </div>
-      {filtered ? (
-        <CommsWidgetBody type={type} />
-      ) : (
-        <p className="text-sm text-white/70">{emptyLabel}</p>
-      )}
-    </article>
-  );
-}
-
-function filterRows(type: "email" | "chat", query: string) {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  if (type === "email") {
-    return ["design", "sarah", "stripe", "invoice", "figma", "board"].some(
-      (word) => word.includes(q) || q.includes(word)
-    );
-  }
-  return ["product", "liam", "emma", "pr", "squad"].some(
-    (word) => word.includes(q) || q.includes(word)
   );
 }

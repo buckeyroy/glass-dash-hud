@@ -1,0 +1,36 @@
+"use client";
+
+import type { AppId } from "@/lib/apps";
+import { assertNever } from "@/lib/types";
+import {
+  HuggingFaceApp,
+  HackerNewsApp,
+  RssApp,
+} from "@/components/apps/live-apps";
+import {
+  DropboxApp,
+  EmailApp,
+  GoogleCloudApp,
+  WhatsAppApp,
+} from "@/components/apps/mock-apps";
+
+export function AppStage({ id }: { id: Exclude<AppId, "home"> }) {
+  switch (id) {
+    case "email":
+      return <EmailApp />;
+    case "gcloud":
+      return <GoogleCloudApp />;
+    case "dropbox":
+      return <DropboxApp />;
+    case "whatsapp":
+      return <WhatsAppApp />;
+    case "huggingface":
+      return <HuggingFaceApp />;
+    case "rss":
+      return <RssApp />;
+    case "hackernews":
+      return <HackerNewsApp />;
+    default:
+      return assertNever(id);
+  }
+}
