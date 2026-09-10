@@ -8,25 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-export const WIDGET_COUNT_EVENT = "apex-widget-count";
-
-type CountEventDetail = {
-  id: string;
-  count: number;
-};
-
-export function reportWidgetCount(id: string, count: number) {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(
-    new CustomEvent<CountEventDetail>(WIDGET_COUNT_EVENT, {
-      detail: { id, count },
-    })
-  );
-}
-
 type Counts = Record<string, number>;
-
-const CHANGE_EVENT = "apex-widget-counts";
 
 class CountsStore {
   private counts: Counts = {};
@@ -47,7 +29,6 @@ class CountsStore {
     if (this.counts[id] === count) return;
     this.counts = { ...this.counts, [id]: count };
     this.notify();
-    window.dispatchEvent(new Event(CHANGE_EVENT));
   }
 
   clear(id: string) {
@@ -56,7 +37,6 @@ class CountsStore {
     delete next[id];
     this.counts = next;
     this.notify();
-    window.dispatchEvent(new Event(CHANGE_EVENT));
   }
 
   getSnapshot() {
@@ -67,13 +47,12 @@ class CountsStore {
 const store = new CountsStore();
 const EMPTY_COUNTS: Counts = {};
 
+export function reportWidgetCount(id: string, count: number) {
+  store.set(id, count);
+}
+
 function subscribeCounts(onChange: () => void) {
-  const unsubscribe = store.subscribe(() => onChange());
-  window.addEventListener(CHANGE_EVENT, onChange);
-  return () => {
-    unsubscribe();
-    window.removeEventListener(CHANGE_EVENT, onChange);
-  };
+  return store.subscribe(onChange);
 }
 
 type WidgetCountsContextValue = {

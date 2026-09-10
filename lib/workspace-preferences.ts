@@ -70,6 +70,17 @@ export function parseWorkspacePreferences(
   };
 }
 
+export function readWorkspacePreferences(): WorkspacePreferences {
+  if (typeof window === "undefined") return DEFAULT_WORKSPACE_PREFERENCES;
+  try {
+    const raw = window.localStorage.getItem(WORKSPACE_PREFERENCES_KEY);
+    if (!raw) return DEFAULT_WORKSPACE_PREFERENCES;
+    return parseWorkspacePreferences(JSON.parse(raw) as unknown);
+  } catch {
+    return DEFAULT_WORKSPACE_PREFERENCES;
+  }
+}
+
 export function persistWorkspacePreferences(
   preferences: WorkspacePreferences
 ) {

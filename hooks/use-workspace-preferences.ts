@@ -5,6 +5,7 @@ import {
   DEFAULT_WORKSPACE_PREFERENCES,
   parseWorkspacePreferences,
   persistWorkspacePreferences,
+  readWorkspacePreferences,
   WORKSPACE_PREFERENCES_KEY,
   type WorkspacePreferences,
 } from "@/lib/workspace-preferences";
@@ -42,7 +43,7 @@ export function useWorkspacePreferences() {
 
   function update(partial: Partial<WorkspacePreferences>) {
     persistWorkspacePreferences(
-      parseWorkspacePreferences({ ...preferences, ...partial })
+      parseWorkspacePreferences({ ...readWorkspacePreferences(), ...partial })
     );
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }

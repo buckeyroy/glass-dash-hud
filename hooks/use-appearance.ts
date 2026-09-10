@@ -7,6 +7,7 @@ import {
   clampAppearance,
   DEFAULT_APPEARANCE,
   persistAppearance,
+  readAppearance,
   type Appearance,
 } from "@/lib/appearance";
 
@@ -38,7 +39,7 @@ export function useAppearance() {
   }, [appearance]);
 
   function update(partial: Partial<Appearance>) {
-    persistAppearance(clampAppearance({ ...appearance, ...partial }));
+    persistAppearance(clampAppearance({ ...readAppearance(), ...partial }));
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }
 
