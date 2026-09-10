@@ -385,25 +385,7 @@ export function ControlPanel() {
             />
           </header>
 
-          <nav className="flex gap-2 overflow-x-auto border-b border-white/8 px-4 py-3 lg:hidden">
-            {WORKSPACES.map((workspace) => (
-              <button
-                key={workspace.id}
-                type="button"
-                onClick={() => openPanel(workspace.id)}
-                className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm ${
-                  panel === workspace.id
-                    ? "bg-emerald-400 text-emerald-950"
-                    : "bg-white/6 text-white/65"
-                }`}
-              >
-                <workspace.icon className="h-4 w-4" />
-                {workspace.label}
-              </button>
-            ))}
-          </nav>
-
-          <main className="min-h-0 flex-1 overflow-y-auto p-6 sm:p-9">
+          <main className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-9">
             <header className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/45">
@@ -465,7 +447,7 @@ export function ControlPanel() {
               })}
             </nav>
 
-            <div key={panel} className="board-slide mt-8 flex min-h-0 flex-1 flex-col">
+            <div key={panel} className="board-slide mt-6 flex min-h-0 flex-1 flex-col lg:mt-8">
               {renderPanelBody({
                 panel,
                 appView,
@@ -479,6 +461,28 @@ export function ControlPanel() {
           </main>
         </div>
       </div>
+
+      <nav
+        aria-label="Workspaces"
+        className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/40 p-1.5 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.45)] lg:hidden"
+      >
+        {WORKSPACES.map((workspace) => (
+          <button
+            key={workspace.id}
+            type="button"
+            title={workspace.label}
+            onClick={() => openPanel(workspace.id)}
+            className={`flex h-11 w-11 items-center justify-center rounded-full transition ${
+              panel === workspace.id
+                ? "bg-emerald-400 text-emerald-950 shadow-[0_4px_16px_rgba(52,211,153,0.35)]"
+                : "text-white/65 hover:bg-white/8 hover:text-white"
+            }`}
+          >
+            <workspace.icon className="h-5 w-5" />
+            <span className="sr-only">{workspace.label}</span>
+          </button>
+        ))}
+      </nav>
 
       <CommandPalette
         open={paletteOpen}
