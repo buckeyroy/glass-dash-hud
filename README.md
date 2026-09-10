@@ -6,13 +6,10 @@ Figma file: [Glassmorphic App Dashboard](https://www.figma.com/design/ILhdr0Frhk
 
 ## What you can do
 
-- Switch **Overview** and **System** boards (the front board slides away)
-- Pin / unpin (detach), collapse, remove, and restore widgets
-- Filter widgets from the header search
-- Watch CPU, RAM, disk, network, uptime, and top processes update from a mock adapter
-- Keep Email, Chat, and Tasks as pin-able comms widgets
-
-The metrics stream is fake JSON with the same shape a localhost WebSocket would later send. The browser cannot read hardware by itself.
+- A slim floating sidebar: Home, Email, Chat
+- Two apps on the glass board — inbox and chat — plus three quiet status chips
+- Search that filters those apps
+- Live CPU / memory numbers from a mock adapter (same JSON shape a local service would send later)
 
 ## Run
 
