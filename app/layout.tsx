@@ -8,8 +8,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Apex — Glassmorphic Dashboard",
-  description: "A glassmorphic dashboard for email, chat, calendar, and tasks.",
+  title: "Apex — Control Panel",
+  description:
+    "Modular glass control panel with stacked boards, pin-able widgets, and live mock system monitors.",
 };
 
 export default function RootLayout({

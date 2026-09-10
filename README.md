@@ -1,34 +1,34 @@
-# Apex — Glassmorphic App Dashboard
+# Apex — Modular Control Panel
 
-A glassmorphic React dashboard for centralizing email, chat, calendar, and tasks. Built with [Next.js](https://nextjs.org), [TypeScript](https://www.typescriptlang.org), [Tailwind CSS](https://tailwindcss.com), and [shadcn/ui](https://ui.shadcn.com). The visual design was created in Figma first and then translated to code.
+A glassmorphic React control surface for stacked workspaces, pin-able widgets, and live (mocked) system monitors. The visual language comes from Figma plus a set of dark/glass dashboard references. The architecture follows a Conky-style idea: small widgets, one job each, a mock local data bus you can later replace with a Windows service.
 
-## Features
+Figma file: [Glassmorphic App Dashboard](https://www.figma.com/design/ILhdr0Frhkg1nldwRFeQFy)
 
-- Glassmorphic UI with translucent panels, backdrop blur, and subtle light borders
-- Dark gradient background with soft glowing orbs
-- Sidebar navigation for Dashboard, Email, Chat, Calendar, Tasks, and Settings
-- Header with greeting, search, notifications, and user avatar
-- Stats row summarizing unread emails, new chats, meetings, and task completion
-- 2×2 widget grid previewing Email, Chat, Calendar, and Tasks
-- Responsive layout that scales to the viewport
+## What you can do
 
-## Figma design
+- Switch **Overview** and **System** boards (the front board slides away)
+- Pin / unpin (detach), collapse, remove, and restore widgets
+- Filter widgets from the header search
+- Watch CPU, RAM, disk, network, uptime, and top processes update from a mock adapter
+- Keep Email, Chat, and Tasks as pin-able comms widgets
 
-The dashboard was designed in Figma: [Glassmorphic App Dashboard](https://www.figma.com/design/ILhdr0Frhkg1nldwRFeQFy)
+The metrics stream is fake JSON with the same shape a localhost WebSocket would later send. The browser cannot read hardware by itself.
 
-## Getting started
-
-Install dependencies and run the dev server:
+## Run
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:4123](http://localhost:4123) (or the port shown in the terminal) to view the dashboard.
+Open the URL printed in the terminal (this environment uses port `4123`).
 
-## Build for production
+## Layout
 
-```bash
-npm run build
+```
+React shell (boards + widget chrome)
+  → widget registry
+  → mock metrics adapter
+  → later: localhost API / WebSocket
+  → later: Windows / connectors
 ```
