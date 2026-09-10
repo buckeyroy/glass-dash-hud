@@ -26,6 +26,19 @@ export const BROWSER_BOOKMARKS = [
   { id: "hn", label: "Hacker News", href: "https://news.ycombinator.com" },
   { id: "wiki", label: "Wikipedia", href: "https://wikipedia.org" },
   { id: "hf", label: "Hugging Face", href: "https://huggingface.co" },
+  { id: "bbc", label: "BBC", href: "https://www.bbc.com/" },
+  { id: "nhk", label: "NHK World", href: "https://www3.nhk.or.jp/nhkworld/" },
+  { id: "aljazeera", label: "Al Jazeera", href: "https://www.aljazeera.com/cn" },
+  { id: "cnn", label: "CNN", href: "https://www.cnn.com/" },
+  { id: "npr", label: "NPR", href: "https://www.npr.org/" },
+  { id: "skynews", label: "Sky News", href: "https://news.sky.com/" },
+  { id: "dw", label: "DW", href: "https://www.dw.com/en/top-stories/s-9097" },
+  { id: "wired", label: "Wired", href: "https://www.wired.com/" },
+  { id: "eastafrican", label: "The East African", href: "https://www.theeastafrican.co.ke/" },
+  { id: "verge", label: "The Verge", href: "https://www.theverge.com/tech" },
+  { id: "pcmag", label: "PCMag", href: "https://www.pcmag.com/news" },
+  { id: "pcgamer", label: "PC Gamer", href: "https://www.pcgamer.com" },
+  { id: "pcbuilder", label: "PC Builder", href: "https://pcbuilder.net/" },
 ] as const;
 
 function looksLikeUrl(value: string) {
