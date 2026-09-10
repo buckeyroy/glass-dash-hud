@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import {
   Box,
   Cloud,
@@ -29,6 +29,10 @@ import { AddressBar } from "@/components/browser/address-bar";
 import { BrowserPanel } from "@/components/browser/browser-panel";
 import { useAppearance } from "@/hooks/use-appearance";
 import { useWorkspacePreferences } from "@/hooks/use-workspace-preferences";
+import {
+  CommandPalette,
+  type CommandAction,
+} from "@/components/command-palette";
 import {
   BROWSER_BOOKMARKS,
   panelLabel,
@@ -115,6 +119,7 @@ export function ControlPanel() {
   const [address, setAddress] = useState("");
   const [quick, setQuick] = useState<QuickSearchId>("web");
   const [browserTarget, setBrowserTarget] = useState<BrowserTarget | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
   const {
     preferences: { panel, appView, aiView, sidebarCollapsed },
@@ -153,6 +158,43 @@ export function ControlPanel() {
     setBrowserTarget(target);
     updateWorkspace({ panel: "browser" });
   }
+
+  function handleCommandAction(action: CommandAction) {
+    switch (action.type) {
+      case "panel":
+        openPanel(action.panel);
+        return;
+      case "app":
+        setAppView(action.id);
+        openPanel("apps");
+        return;
+      case "ai":
+        setAiView(action.id);
+        openPanel("ai");
+        return;
+      case "visit":
+        visitUrl(action.href);
+        return;
+      case "search":
+        setAddress(action.query);
+        setQuick("web");
+        runAddress("web");
+        return;
+      default:
+        return assertNever(action);
+    }
+  }
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((value) => !value);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const sidebar =
     panel === "apps"
@@ -403,6 +445,12 @@ export function ControlPanel() {
           </main>
         </div>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onAction={handleCommandAction}
+      />
     </div>
   );
 }
