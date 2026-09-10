@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { RefreshCw, WifiOff } from "lucide-react";
+import { GripVertical, Pin, PinOff, RefreshCw, WifiOff } from "lucide-react";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 
 export type WidgetMode = "preview" | "expanded";
@@ -18,7 +18,10 @@ type ExpandingBoardProps = {
   cards: BoardCard[];
   focus: string | null;
   onFocus: (id: string | null) => void;
-  primaryCount?: number;
+  pinnedIds: string[];
+  unpinnedIds: string[];
+  onReorderPinned: (activeId: string, beforeId: string | null) => void;
+  onUnpin: (id: string) => void;
   secondaryLabel: string;
 };
 
@@ -26,10 +29,14 @@ export function ExpandingBoard({
   cards,
   focus,
   onFocus,
-  primaryCount = 3,
+  pinnedIds,
+  unpinnedIds,
+  onReorderPinned,
+  onUnpin,
   secondaryLabel,
 }: ExpandingBoardProps) {
   const online = useOnlineStatus();
+  const [dragId, setDragId] = useState<string | null>(null);
   const [refreshKeys, setRefreshKeys] = useState<Record<string, number>>({});
   const [refreshedAt, setRefreshedAt] = useState<Record<string, string>>({});
 
@@ -41,15 +48,11 @@ export function ExpandingBoard({
     return () => window.removeEventListener("keydown", onKey);
   }, [onFocus]);
 
-  if (cards.length === 0) {
-    return <p className="text-sm text-white/70">Nothing to show here.</p>;
-  }
+  const byId = new Map(cards.map((card) => [card.id, card]));
+  const primary = pinnedIds.map((id) => byId.get(id)).filter(Boolean) as BoardCard[];
+  const secondary = unpinnedIds.map((id) => byId.get(id)).filter(Boolean) as BoardCard[];
 
-  const primary = cards.slice(0, primaryCount);
-  const secondary = cards.slice(primaryCount);
-  const focusedCard = focus
-    ? cards.find((card) => card.id === focus) ?? null
-    : null;
+  const focusedCard = focus ? byId.get(focus) ?? null : null;
 
   function refreshWidget(id: string) {
     setRefreshKeys((current) => ({
@@ -90,22 +93,51 @@ export function ExpandingBoard({
               At a glance
             </h2>
             <p className="mt-1 text-sm text-white/55">
-              Select a widget to give it the full workspace.
+              Drag to reorder. Drop on the launcher to unpin.
             </p>
           </div>
         </div>
-        <div className="primary-widget-grid">
+        <div
+          className="primary-widget-grid"
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => {
+            event.preventDefault();
+            const id = event.dataTransfer.getData("text/plain");
+            if (id) onReorderPinned(id, null);
+            setDragId(null);
+          }}
+        >
           {primary.map((card) => (
-            <BoardCardView
+            <DropTarget
               key={card.id}
-              card={card}
-              state="idle"
-              onFocus={onFocus}
-              online={online}
-              refreshKey={refreshKeys[card.id] ?? 0}
-              refreshedAt={refreshedAt[card.id]}
-              onRefresh={refreshWidget}
-            />
+              active={dragId !== null && dragId !== card.id}
+              beforeId={card.id}
+              onDropBefore={onReorderPinned}
+            >
+              <BoardCardView
+                card={card}
+                state="idle"
+                onFocus={onFocus}
+                online={online}
+                refreshKey={refreshKeys[card.id] ?? 0}
+                refreshedAt={refreshedAt[card.id]}
+                onRefresh={refreshWidget}
+                draggable
+                onDragStart={(id) => setDragId(id)}
+                onDragEnd={() => setDragId(null)}
+                action={
+                  <button
+                    type="button"
+                    title={`Unpin ${card.title}`}
+                    aria-label={`Unpin ${card.title}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/45 hover:bg-white/10 hover:text-white"
+                    onClick={() => onUnpin(card.id)}
+                  >
+                    <PinOff className="h-3.5 w-3.5" />
+                  </button>
+                }
+              />
+            </DropTarget>
           ))}
         </div>
       </section>
@@ -118,20 +150,38 @@ export function ExpandingBoard({
           >
             {secondaryLabel}
           </h2>
-          <div className="launcher-strip">
+          <div
+            className="launcher-strip"
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault();
+              const id = event.dataTransfer.getData("text/plain");
+              if (id) onUnpin(id);
+              setDragId(null);
+            }}
+          >
             {secondary.map((card) => (
               <button
                 key={card.id}
                 type="button"
-                onClick={() => onFocus(card.id)}
-                className="launcher-item"
+                draggable
+                onDragStart={(event) => {
+                  event.dataTransfer.setData("text/plain", card.id);
+                  setDragId(card.id);
+                }}
+                onDragEnd={() => setDragId(null)}
+                onClick={() => onReorderPinned(card.id, null)}
+                className="launcher-item group"
               >
                 <span
                   className="h-2.5 w-2.5 rounded-full"
                   style={{ backgroundColor: card.accent }}
                 />
-                <span>
-                  <span className="block text-sm font-medium">{card.title}</span>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="flex items-center gap-2">
+                    <span className="block text-sm font-medium">{card.title}</span>
+                    <Pin className="h-3 w-3 shrink-0 text-white/30 group-hover:text-emerald-300" />
+                  </span>
                   <span className="mt-0.5 block text-xs text-white/50">
                     {card.kicker}
                   </span>
@@ -145,6 +195,41 @@ export function ExpandingBoard({
   );
 }
 
+function DropTarget({
+  children,
+  active,
+  beforeId,
+  onDropBefore,
+}: {
+  children: React.ReactNode;
+  active: boolean;
+  beforeId: string;
+  onDropBefore: (activeId: string, beforeId: string | null) => void;
+}) {
+  const [hover, setHover] = useState(false);
+  return (
+    <div
+      className={`relative transition-all ${hover && active ? "-translate-y-1" : ""}`}
+      onDragOver={(event) => {
+        event.preventDefault();
+        if (active) setHover(true);
+      }}
+      onDragLeave={() => setHover(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        const id = event.dataTransfer.getData("text/plain");
+        if (id) onDropBefore(id, beforeId);
+        setHover(false);
+      }}
+    >
+      {hover && active ? (
+        <div className="absolute -top-3 left-0 right-0 h-1 rounded-full bg-emerald-400/60" />
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
 function BoardCardView({
   card,
   state,
@@ -153,6 +238,10 @@ function BoardCardView({
   refreshKey,
   refreshedAt,
   onRefresh,
+  draggable,
+  onDragStart,
+  onDragEnd,
+  action,
 }: {
   card: BoardCard;
   state: "idle" | "front";
@@ -161,11 +250,22 @@ function BoardCardView({
   refreshKey: number;
   refreshedAt?: string;
   onRefresh: (id: string) => void;
+  draggable?: boolean;
+  onDragStart?: (id: string) => void;
+  onDragEnd?: () => void;
+  action?: React.ReactNode;
 }) {
   const mode: WidgetMode = state === "front" ? "expanded" : "preview";
   return (
     <article
       data-state={state}
+      draggable={draggable}
+      onDragStart={(event) => {
+        event.dataTransfer.setData("text/plain", card.id);
+        event.dataTransfer.effectAllowed = "move";
+        onDragStart?.(card.id);
+      }}
+      onDragEnd={() => onDragEnd?.()}
       style={{ "--card-accent": card.accent } as CSSProperties}
       className="expand-card"
       onClick={(event) => {
@@ -176,13 +276,24 @@ function BoardCardView({
       }}
     >
       <header className="expand-card-header">
-        <div className="min-w-0">
-          <p className="truncate text-xs text-white/50">{card.kicker}</p>
-          <h3 className="mt-1 text-lg font-semibold tracking-tight">
-            {card.title}
-          </h3>
+        <div className="flex min-w-0 items-center gap-2">
+          {draggable ? (
+            <span
+              className="cursor-grab text-white/25 hover:text-white/55 active:cursor-grabbing"
+              title="Drag to reorder or unpin"
+            >
+              <GripVertical className="h-4 w-4" />
+            </span>
+          ) : null}
+          <div className="min-w-0">
+            <p className="truncate text-xs text-white/50">{card.kicker}</p>
+            <h3 className="mt-1 text-lg font-semibold tracking-tight">
+              {card.title}
+            </h3>
+          </div>
         </div>
         <div className="flex items-center gap-2">
+          {action}
           <button
             type="button"
             aria-label={`Refresh ${card.title}`}

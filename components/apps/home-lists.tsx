@@ -17,6 +17,7 @@ import type { AiToolId } from "@/lib/ai-tools";
 import { type AppId, type AppMeta } from "@/lib/apps";
 import { assertNever } from "@/lib/types";
 import { AiStage } from "@/components/ai/ai-stage";
+import { useWidgetOrder } from "@/hooks/use-widget-order";
 
 const APP_ACCENTS: Record<Exclude<AppId, "home">, string> = {
   email: "#67e8f9",
@@ -96,6 +97,12 @@ export function AppsHome({
 }) {
   const [focus, setFocus] = useState<string | null>(null);
   const onFocus = useCallback((id: string | null) => setFocus(id), []);
+  const allIds = useMemo(() => tiles.map((t) => t.id), [tiles]);
+  const { order, reorderPinned, unpin } = useWidgetOrder(
+    "apex-apps-widgets-v1",
+    allIds,
+    ["email", "hackernews", "rss"]
+  );
 
   const cards = useMemo<BoardCard[]>(() => {
     return tiles.map((app) => ({
@@ -113,6 +120,10 @@ export function AppsHome({
       cards={cards}
       focus={focus}
       onFocus={onFocus}
+      pinnedIds={order.pinned}
+      unpinnedIds={order.unpinned}
+      onReorderPinned={reorderPinned}
+      onUnpin={unpin}
       secondaryLabel="Connected services"
     />
   );
@@ -131,6 +142,16 @@ export function AiHome({
 }) {
   const [focus, setFocus] = useState<string | null>(null);
   const onFocus = useCallback((id: string | null) => setFocus(id), []);
+  const allIds = useMemo(() => items.map((t) => t.id), [items]);
+  const defaultPinned = useMemo(
+    () => items.slice(0, 3).map((t) => t.id),
+    [items]
+  );
+  const { order, reorderPinned, unpin } = useWidgetOrder(
+    "apex-ai-widgets-v1",
+    allIds,
+    defaultPinned
+  );
 
   if (items.length === 0) {
     return <p className="text-sm text-white/70">{empty}</p>;
@@ -156,6 +177,10 @@ export function AiHome({
       cards={cards}
       focus={focus}
       onFocus={onFocus}
+      pinnedIds={order.pinned}
+      unpinnedIds={order.unpinned}
+      onReorderPinned={reorderPinned}
+      onUnpin={unpin}
       secondaryLabel="More AI tools"
     />
   );
