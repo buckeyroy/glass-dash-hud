@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useRemoteJson } from "@/hooks/use-remote-json";
 import { AppShell, RowLink, RowList, StatusLine } from "@/components/apps/shared";
 import { reportWidgetCount } from "@/components/widget-counts";
+import { useNewsSources } from "@/hooks/use-news-sources";
 
 function faviconUrl(domain: string) {
   if (!domain) return undefined;
@@ -101,10 +102,11 @@ export function RssHeadlineList({
   limit?: number;
   refreshKey?: number;
 }) {
-  const { data, error, loading } = useRemoteJson<RssResponse>(
-    "/api/news-sources",
-    refreshKey
-  );
+  const { activeIds } = useNewsSources();
+  const url = activeIds.length
+    ? `/api/news-sources?sources=${encodeURIComponent(activeIds.join(","))}`
+    : "/api/news-sources";
+  const { data, error, loading } = useRemoteJson<RssResponse>(url, refreshKey);
   const items = data?.items.slice(0, limit ?? data.items.length) ?? [];
   useEffect(() => {
     reportWidgetCount("rss", items.length);
@@ -136,8 +138,66 @@ export function RssHeadlineList({
 }
 
 export function RssApp() {
+  const {
+    allSources,
+    activeIds,
+    isActive,
+    toggle,
+    selectAll,
+    reset,
+  } = useNewsSources();
+  const activeCount = activeIds.length;
+
   return (
-    <AppShell title="News RSS" meta="World headlines · multiple sources">
+    <AppShell
+      title="News RSS"
+      meta={`${activeCount} source${activeCount === 1 ? "" : "s"} active · round-robin feed`}
+    >
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <span className="text-sm text-white/60">Sources:</span>
+        {allSources.map((source) => {
+          const active = isActive(source.id);
+          return (
+            <button
+              key={source.id}
+              type="button"
+              onClick={() => toggle(source.id)}
+              className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
+                active
+                  ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-100"
+                  : "border-white/10 bg-white/5 text-white/50 hover:bg-white/8 hover:text-white/80"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={faviconUrl(source.domain)}
+                alt=""
+                className="h-3.5 w-3.5 rounded-[2px] object-contain"
+                loading="lazy"
+                onError={(event) => {
+                  const target = event.currentTarget as HTMLImageElement;
+                  target.style.display = "none";
+                }}
+              />
+              {source.label}
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={selectAll}
+          className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/8 hover:text-white"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          onClick={reset}
+          className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/8 hover:text-white"
+        >
+          Defaults
+        </button>
+      </div>
       <RssHeadlineList />
     </AppShell>
   );
