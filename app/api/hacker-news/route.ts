@@ -6,7 +6,16 @@ type Story = {
   url: string;
   score: number;
   by: string;
+  domain: string;
 };
+
+function extractDomain(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "news.ycombinator.com";
+  }
+}
 
 export async function GET() {
   try {
@@ -38,12 +47,14 @@ export async function GET() {
             by?: string;
           };
           if (!item?.title) return null;
+          const url = item.url ?? `https://news.ycombinator.com/item?id=${item.id}`;
           const story: Story = {
             id: item.id,
             title: item.title,
-            url: item.url ?? `https://news.ycombinator.com/item?id=${item.id}`,
+            url,
             score: item.score ?? 0,
             by: item.by ?? "unknown",
+            domain: extractDomain(url),
           };
           return story;
         })

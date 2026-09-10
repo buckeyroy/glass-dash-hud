@@ -6,13 +6,35 @@ import { useRemoteJson } from "@/hooks/use-remote-json";
 import { AppShell, RowLink, RowList, StatusLine } from "@/components/apps/shared";
 import { reportWidgetCount } from "@/components/widget-counts";
 
+function faviconUrl(domain: string) {
+  if (!domain) return undefined;
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+}
+
+function extractDomain(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "news.ycombinator.com";
+  }
+}
+
+type HnStory = {
+  id: number;
+  title: string;
+  url: string;
+  score: number;
+  by: string;
+  domain?: string;
+};
+
 type HnResponse = {
-  stories: { id: number; title: string; url: string; score: number; by: string }[];
+  stories: HnStory[];
 };
 
 type RssResponse = {
-  items: { title: string; link: string; source: string }[];
-  source: string;
+  items: { title: string; link: string; source: string; domain: string }[];
+  sources?: { id: string; label: string; domain: string }[];
 };
 
 type HfResponse = {
@@ -45,15 +67,19 @@ export function HackerNewsList({
       ) : null}
       {stories.length ? (
         <RowList>
-          {stories.map((story, index) => (
-            <RowLink
-              key={story.id}
-              rank={index + 1}
-              href={story.url}
-              title={story.title}
-              meta={`${story.score} points · ${story.by}`}
-            />
-          ))}
+          {stories.map((story, index) => {
+            const domain = story.domain || extractDomain(story.url);
+            return (
+              <RowLink
+                key={story.id}
+                rank={index + 1}
+                href={story.url}
+                title={story.title}
+                meta={`${story.score} points · ${story.by} · ${domain}`}
+                logo={faviconUrl(domain)}
+              />
+            );
+          })}
         </RowList>
       ) : null}
     </>
@@ -76,7 +102,7 @@ export function RssHeadlineList({
   refreshKey?: number;
 }) {
   const { data, error, loading } = useRemoteJson<RssResponse>(
-    "/api/rss",
+    "/api/news-sources",
     refreshKey
   );
   const items = data?.items.slice(0, limit ?? data.items.length) ?? [];
@@ -99,7 +125,8 @@ export function RssHeadlineList({
               rank={index + 1}
               href={item.link}
               title={item.title}
-              meta={item.source}
+              meta={`${item.source}`}
+              logo={faviconUrl(item.domain)}
             />
           ))}
         </RowList>
@@ -110,7 +137,7 @@ export function RssHeadlineList({
 
 export function RssApp() {
   return (
-    <AppShell title="News RSS" meta="BBC World · 5 headlines">
+    <AppShell title="News RSS" meta="World headlines · multiple sources">
       <RssHeadlineList />
     </AppShell>
   );

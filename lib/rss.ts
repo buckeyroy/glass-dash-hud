@@ -2,7 +2,16 @@ export type FeedItem = {
   title: string;
   link: string;
   source: string;
+  domain: string;
 };
+
+function extractDomain(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
 
 function decode(value: string) {
   return value
@@ -26,6 +35,7 @@ export function parseRssItems(xml: string, source: string, limit = 8): FeedItem[
     const title = tag(block, "title");
     const link = tag(block, "link");
     if (!title || !link) return [];
-    return [{ title, link, source }];
+    const domain = extractDomain(link) || extractDomain(source) || source;
+    return [{ title, link, source, domain }];
   });
 }

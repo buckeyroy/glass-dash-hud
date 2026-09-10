@@ -66,11 +66,13 @@ export function RowLink({
   title,
   meta,
   rank,
+  logo,
 }: {
   href: string;
   title: string;
   meta: string;
   rank?: number;
+  logo?: string;
 }) {
   return (
     <li>
@@ -84,6 +86,19 @@ export function RowLink({
           <span className="mt-0.5 w-6 shrink-0 text-base font-semibold text-emerald-300">
             {rank}
           </span>
+        ) : null}
+        {logo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={logo}
+            alt=""
+            className="mt-0.5 h-5 w-5 shrink-0 rounded-[4px] object-contain"
+            loading="lazy"
+            onError={(event) => {
+              const target = event.currentTarget as HTMLImageElement;
+              target.style.display = "none";
+            }}
+          />
         ) : null}
         <span className="min-w-0">
           <span className="block text-base font-medium leading-snug">{title}</span>

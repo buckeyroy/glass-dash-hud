@@ -42,3 +42,4 @@ next-env.d.ts
 
 # agent artifacts
 /agent-tools
+.playwright-mcp/

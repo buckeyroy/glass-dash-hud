@@ -17,7 +17,7 @@ export type AppMeta = {
 export const APPS: AppMeta[] = [
   { id: "email", label: "Email", blurb: "Incoming mail" },
   { id: "hackernews", label: "Hacker News", blurb: "Top 5 stories" },
-  { id: "rss", label: "News RSS", blurb: "BBC World headlines" },
+  { id: "rss", label: "News RSS", blurb: "World headlines from multiple sources" },
   { id: "tasks", label: "Tasks", blurb: "Local to-do list" },
   { id: "gcloud", label: "Google Cloud", blurb: "GCP projects" },
   { id: "dropbox", label: "Dropbox", blurb: "Files in root folder" },
