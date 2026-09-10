@@ -44,3 +44,14 @@ next-env.d.ts
 /agent-tools
 .playwright-mcp/
 .netlify
+/dist/
+.vinext/
+.wrangler/
+
+# OpenNext
+.open-next
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
