@@ -6,7 +6,7 @@ The address bar is docked to the top of the same workspace shell for quick web s
 
 The room wallpaper shows through the glass. Use the sliders on the floating bar to change panel tint, transparency, blur, and how dim the desktop is. Choices are saved in the browser.
 
-Widget headers use neutral glass with small color accents so labels remain legible without competing with their content.
+Widget headers use neutral blue glass with restrained green and cyan accents. Cards cast a deeper shadow so each widget reads as a distinct surface without adding another navigation layer.
 
 ## Apps panel
 

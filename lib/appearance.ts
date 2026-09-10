@@ -5,21 +5,21 @@ export type Appearance = {
   deskDim: number;
 };
 
-export const APPEARANCE_KEY = "apex-appearance-v2";
+export const APPEARANCE_KEY = "apex-appearance-v3";
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  tint: "#16141c",
-  opacity: 0.52,
+  tint: "#102337",
+  opacity: 0.58,
   blur: 30,
   deskDim: 0.32,
 };
 
 export const TINTS = [
-  { id: "ink", label: "Ink", hex: "#16141c" },
-  { id: "ember", label: "Ember", hex: "#2a1812" },
-  { id: "forest", label: "Forest", hex: "#14241c" },
-  { id: "slate", label: "Slate", hex: "#1a222c" },
-  { id: "dusk", label: "Dusk", hex: "#1c1630" },
+  { id: "ocean", label: "Ocean", hex: "#102337" },
+  { id: "navy", label: "Navy", hex: "#0d1b2a" },
+  { id: "teal", label: "Teal", hex: "#0e2a31" },
+  { id: "forest", label: "Forest", hex: "#142b26" },
+  { id: "slate", label: "Blue slate", hex: "#192b3d" },
 ] as const;
 
 export function hexToRgb(hex: string): string {

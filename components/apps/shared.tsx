@@ -81,7 +81,7 @@ export function RowLink({
         className="glass-subtle flex items-start gap-3 rounded-2xl px-4 py-3.5 transition hover:bg-white/10"
       >
         {rank !== undefined ? (
-          <span className="mt-0.5 w-6 shrink-0 text-base font-semibold text-orange-300">
+          <span className="mt-0.5 w-6 shrink-0 text-base font-semibold text-emerald-300">
             {rank}
           </span>
         ) : null}
@@ -126,7 +126,7 @@ export function InboxRow({
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm text-white/70">
             {unread ? (
-              <span className="h-2 w-2 shrink-0 rounded-full bg-orange-400" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
             ) : null}
             <span className={unread ? "font-medium text-white" : ""}>{from}</span>
           </p>

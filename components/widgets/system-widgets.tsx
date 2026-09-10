@@ -58,7 +58,7 @@ export function SystemWidgetBody({
               {metrics.diskUsed} / {metrics.diskTotal} GB
             </span>
           </div>
-          <Meter value={pct} color="from-orange-400 to-amber-300" />
+          <Meter value={pct} color="from-sky-400 to-emerald-300" />
         </div>
       );
     }

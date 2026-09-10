@@ -147,7 +147,7 @@ export function HuggingFaceApp() {
         </div>
         <button
           type="submit"
-          className="rounded-full bg-orange-400 px-4 text-sm font-medium text-slate-950"
+          className="rounded-full bg-emerald-400 px-4 text-sm font-medium text-emerald-950"
         >
           Go
         </button>

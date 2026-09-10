@@ -6,7 +6,7 @@ export const WIDGET_CATALOG: Record<
 > = {
   cpu: { title: "CPU", accent: "bg-cyan-400", defaultBoard: "system" },
   ram: { title: "Memory", accent: "bg-violet-400", defaultBoard: "system" },
-  disk: { title: "Disk", accent: "bg-orange-400", defaultBoard: "system" },
+  disk: { title: "Disk", accent: "bg-emerald-400", defaultBoard: "system" },
   network: { title: "Network", accent: "bg-emerald-400", defaultBoard: "system" },
   processes: {
     title: "Top processes",
@@ -21,7 +21,7 @@ export const WIDGET_CATALOG: Record<
     accent: "bg-cyan-300",
     defaultBoard: "overview",
   },
-  uptime: { title: "Uptime", accent: "bg-amber-300", defaultBoard: "system" },
+  uptime: { title: "Uptime", accent: "bg-emerald-300", defaultBoard: "system" },
 };
 
 export const INITIAL_WIDGETS: WidgetInstance[] = [

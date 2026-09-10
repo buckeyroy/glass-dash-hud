@@ -40,7 +40,7 @@ export function AppearanceControls({
                 onClick={() => onChange({ tint: tint.hex })}
                 className={`h-7 w-7 rounded-full ring-2 ${
                   appearance.tint.toLowerCase() === tint.hex
-                    ? "ring-orange-400"
+                    ? "ring-emerald-400"
                     : "ring-white/15"
                 }`}
                 style={{ backgroundColor: tint.hex }}
@@ -71,7 +71,7 @@ export function AppearanceControls({
               onChange={(event) =>
                 onChange({ opacity: Number(event.target.value) / 100 })
               }
-              className="mt-2 w-full accent-orange-400"
+              className="mt-2 w-full accent-emerald-400"
             />
           </label>
           <label className="mt-3 block text-xs text-white/65">
@@ -82,7 +82,7 @@ export function AppearanceControls({
               max={48}
               value={appearance.blur}
               onChange={(event) => onChange({ blur: Number(event.target.value) })}
-              className="mt-2 w-full accent-orange-400"
+              className="mt-2 w-full accent-emerald-400"
             />
           </label>
           <label className="mt-3 block text-xs text-white/65">
@@ -95,7 +95,7 @@ export function AppearanceControls({
               onChange={(event) =>
                 onChange({ deskDim: Number(event.target.value) / 100 })
               }
-              className="mt-2 w-full accent-orange-400"
+              className="mt-2 w-full accent-emerald-400"
             />
           </label>
         </div>

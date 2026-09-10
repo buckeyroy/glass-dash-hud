@@ -19,21 +19,21 @@ import { assertNever } from "@/lib/types";
 import { AiStage } from "@/components/ai/ai-stage";
 
 const APP_ACCENTS: Record<Exclude<AppId, "home">, string> = {
-  email: "#d8b4fe",
-  hackernews: "#fb923c",
-  rss: "#7dd3fc",
-  gcloud: "#93c5fd",
+  email: "#67e8f9",
+  hackernews: "#86efac",
+  rss: "#60a5fa",
+  gcloud: "#38bdf8",
   dropbox: "#60a5fa",
-  whatsapp: "#6ee7b7",
+  whatsapp: "#34d399",
 };
 
 const AI_ACCENTS: Record<Exclude<AiToolId, "home">, string> = {
-  huggingface: "#fbbf24",
-  webllm: "#c4b5fd",
-  hfnews: "#fda4af",
-  spaces: "#67e8f9",
-  tools: "#cbd5e1",
-  tts: "#6ee7b7",
+  huggingface: "#86efac",
+  webllm: "#60a5fa",
+  hfnews: "#2dd4bf",
+  spaces: "#38bdf8",
+  tools: "#93c5fd",
+  tts: "#4ade80",
 };
 
 function appPreview(id: Exclude<AppId, "home">, expanded: boolean) {

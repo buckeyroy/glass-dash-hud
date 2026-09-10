@@ -76,7 +76,7 @@ export function WebLlmTool() {
               onClick={() => choose(model.id)}
               className={`flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left ${
                 active
-                  ? "bg-orange-400 text-slate-950"
+                  ? "bg-emerald-400 text-emerald-950"
                   : "glass-subtle hover:bg-white/10"
               }`}
             >
@@ -155,7 +155,7 @@ export function SpacesTool() {
         </div>
         <button
           type="submit"
-          className="rounded-full bg-orange-400 px-4 text-sm font-medium text-slate-950"
+          className="rounded-full bg-emerald-400 px-4 text-sm font-medium text-emerald-950"
         >
           Go
         </button>
@@ -218,7 +218,7 @@ export function TtsTool() {
         <button
           type="button"
           onClick={speak}
-          className="rounded-full bg-orange-400 px-4 py-2 text-sm font-medium text-slate-950"
+          className="rounded-full bg-emerald-400 px-4 py-2 text-sm font-medium text-emerald-950"
         >
           Speak in this browser
         </button>

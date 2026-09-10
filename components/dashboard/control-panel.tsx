@@ -168,7 +168,7 @@ export function ControlPanel() {
       <div className="glass-panel flex min-h-[min(840px,calc(100vh-32px))] w-full max-w-[1440px] overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]">
         <aside className="hidden w-[232px] shrink-0 flex-col border-r border-white/8 bg-black/12 px-4 py-6 lg:flex">
           <div className="flex items-center gap-3 px-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-400 font-bold text-slate-950">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-400 font-bold text-emerald-950 shadow-[0_8px_24px_rgba(52,211,153,0.24)]">
               A
             </span>
             <div>
@@ -190,7 +190,7 @@ export function ControlPanel() {
                   aria-current={panel === workspace.id ? "page" : undefined}
                   className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
                     panel === workspace.id
-                      ? "bg-white/10 text-white"
+                      ? "bg-emerald-400/12 text-emerald-200 ring-1 ring-emerald-300/20"
                       : "text-white/55 hover:bg-white/6 hover:text-white"
                   }`}
                 >
@@ -229,7 +229,7 @@ export function ControlPanel() {
                     aria-current={active ? "page" : undefined}
                     className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${
                       active
-                        ? "bg-orange-400 text-slate-950"
+                        ? "bg-emerald-400 text-emerald-950"
                         : "text-white/55 hover:bg-white/6 hover:text-white"
                     }`}
                   >
@@ -278,7 +278,7 @@ export function ControlPanel() {
                 onClick={() => openPanel(workspace.id)}
                 className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm ${
                   panel === workspace.id
-                    ? "bg-orange-400 text-slate-950"
+                    ? "bg-emerald-400 text-emerald-950"
                     : "bg-white/6 text-white/65"
                 }`}
               >
@@ -327,7 +327,7 @@ export function ControlPanel() {
                     }
                     className={`flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
                       active
-                        ? "bg-orange-400 text-slate-950"
+                        ? "bg-emerald-400 text-emerald-950"
                         : "glass-subtle text-white/80"
                     }`}
                   >
