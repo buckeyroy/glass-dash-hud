@@ -19,40 +19,51 @@ export type WhatsAppConfig = {
   accessToken: string;
 };
 
+declare const Netlify: {
+  env: { get(key: string): string | undefined };
+} | undefined;
+
+function env(key: string): string | undefined {
+  if (typeof Netlify !== "undefined" && Netlify.env) {
+    return Netlify.env.get(key);
+  }
+  return process.env[key];
+}
+
 function truthy(value: string | undefined): value is string {
   return Boolean(value && value.trim());
 }
 
 export function readEmailConfig(): EmailConfig | null {
-  const host = process.env.EMAIL_IMAP_HOST;
-  const port = process.env.EMAIL_IMAP_PORT;
-  const user = process.env.EMAIL_IMAP_USER;
-  const pass = process.env.EMAIL_IMAP_PASS;
+  const host = env("EMAIL_IMAP_HOST");
+  const port = env("EMAIL_IMAP_PORT");
+  const user = env("EMAIL_IMAP_USER");
+  const pass = env("EMAIL_IMAP_PASS");
   if (!truthy(host) || !truthy(user) || !truthy(pass)) return null;
   return {
     host,
     port: Number.parseInt(port ?? "993", 10) || 993,
     user,
     pass,
-    tls: process.env.EMAIL_IMAP_TLS !== "false",
+    tls: env("EMAIL_IMAP_TLS") !== "false",
   };
 }
 
 export function readDropboxConfig(): DropboxConfig | null {
-  const accessToken = process.env.DROPBOX_ACCESS_TOKEN;
+  const accessToken = env("DROPBOX_ACCESS_TOKEN");
   if (!truthy(accessToken)) return null;
   return { accessToken };
 }
 
 export function readGoogleCloudConfig(): GoogleCloudConfig | null {
-  const serviceAccountJson = process.env.GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON;
+  const serviceAccountJson = env("GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON");
   if (!truthy(serviceAccountJson)) return null;
   return { serviceAccountJson };
 }
 
 export function readWhatsAppConfig(): WhatsAppConfig | null {
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneNumberId = env("WHATSAPP_PHONE_NUMBER_ID");
+  const accessToken = env("WHATSAPP_ACCESS_TOKEN");
   if (!truthy(phoneNumberId) || !truthy(accessToken)) return null;
   return { phoneNumberId, accessToken };
 }
