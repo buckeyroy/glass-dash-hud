@@ -6,21 +6,25 @@ export type BoardCard = {
   id: string;
   title: string;
   kicker: string;
-  gradient: string;
+  accent: string;
   children: ReactNode;
+};
+
+type ExpandingBoardProps = {
+  cards: BoardCard[];
+  focus: string | null;
+  onFocus: (id: string | null) => void;
+  primaryCount?: number;
+  secondaryLabel: string;
 };
 
 export function ExpandingBoard({
   cards,
   focus,
   onFocus,
-  banner,
-}: {
-  cards: BoardCard[];
-  focus: string | null;
-  onFocus: (id: string | null) => void;
-  banner?: { title: string; subtitle: string };
-}) {
+  primaryCount = 3,
+  secondaryLabel,
+}: ExpandingBoardProps) {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onFocus(null);
@@ -30,94 +34,152 @@ export function ExpandingBoard({
   }, [onFocus]);
 
   if (cards.length === 0) {
-    return <p className="text-sm text-white/70">Nothing matches that search.</p>;
+    return <p className="text-sm text-white/70">Nothing to show here.</p>;
+  }
+
+  const primary = cards.slice(0, primaryCount);
+  const secondary = cards.slice(primaryCount);
+  const focusedCard = focus
+    ? cards.find((card) => card.id === focus) ?? null
+    : null;
+
+  if (focusedCard) {
+    return (
+      <div className="focused-workspace">
+        <BoardCardView
+          card={focusedCard}
+          state="front"
+          onFocus={onFocus}
+        />
+        <nav className="edge-tabs" aria-label="Other widgets">
+          {cards
+            .filter((card) => card.id !== focusedCard.id)
+            .map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => onFocus(card.id)}
+                className="edge-tab"
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: card.accent }}
+                />
+                {card.title}
+              </button>
+            ))}
+        </nav>
+      </div>
+    );
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6">
-      {banner && !focus ? (
-        <div
-          className="relative overflow-hidden rounded-[28px] px-8 py-8"
-          style={{
-            backgroundImage:
-              "linear-gradient(90deg, #5b7cfa 0%, #8b6cf0 50%, #f3b6d8 100%)",
-          }}
-        >
-          <div className="pointer-events-none absolute -right-6 top-2 h-28 w-28 rounded-full border border-white/30" />
-          <div className="pointer-events-none absolute right-16 top-8 h-16 w-16 rounded-full border border-white/20" />
-          <p className="max-w-md text-2xl font-semibold leading-tight text-white">
-            {banner.title}
-          </p>
-          <p className="mt-2 max-w-lg text-sm text-white/80">{banner.subtitle}</p>
+    <div className="flex min-h-0 flex-1 flex-col gap-8">
+      <section aria-labelledby="at-a-glance">
+        <div className="mb-4 flex items-end justify-between gap-4">
+          <div>
+            <h2 id="at-a-glance" className="text-lg font-semibold">
+              At a glance
+            </h2>
+            <p className="mt-1 text-sm text-white/55">
+              Select a widget to give it the full workspace.
+            </p>
+          </div>
         </div>
-      ) : null}
-
-      <div
-        className={`expand-board ${focus ? "is-focused" : ""}`}
-        data-focus={focus ?? ""}
-      >
-        {cards.map((card, index) => {
-          const state = !focus
-            ? "idle"
-            : focus === card.id
-              ? "front"
-              : "behind";
-          return (
-            <article
+        <div className="primary-widget-grid">
+          {primary.map((card) => (
+            <BoardCardView
               key={card.id}
-              data-state={state}
-              style={{ "--i": index } as CSSProperties}
-              className="expand-card"
-              onClick={(event) => {
-                if (state === "front") return;
-                const target = event.target as HTMLElement;
-                if (target.closest("a, button, input")) return;
-                onFocus(card.id);
-              }}
-            >
-              <div
-                className="expand-card-hero"
-                style={{ backgroundImage: card.gradient }}
+              card={card}
+              state="idle"
+              onFocus={onFocus}
+            />
+          ))}
+        </div>
+      </section>
+
+      {secondary.length > 0 ? (
+        <section aria-labelledby="secondary-widgets">
+          <h2
+            id="secondary-widgets"
+            className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-white/45"
+          >
+            {secondaryLabel}
+          </h2>
+          <div className="launcher-strip">
+            {secondary.map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => onFocus(card.id)}
+                className="launcher-item"
               >
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/70">
-                      {card.kicker}
-                    </p>
-                    <h2 className="mt-1 text-2xl font-semibold tracking-tight">
-                      {card.title}
-                    </h2>
-                  </div>
-                  {state === "front" ? (
-                    <button
-                      type="button"
-                      className="rounded-full bg-white/16 px-3 py-1.5 text-sm text-white hover:bg-white/24"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onFocus(null);
-                      }}
-                    >
-                      Close
-                    </button>
-                  ) : (
-                    <span className="rounded-full bg-white/14 px-3 py-1 text-xs text-white/80">
-                      Open
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div
-                className="expand-card-body"
-                onClick={(event) => {
-                  if (state === "front") event.stopPropagation();
-                }}
-              >
-                {card.children}
-              </div>
-            </article>
-          );
-        })}
-      </div>
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: card.accent }}
+                />
+                <span>
+                  <span className="block text-sm font-medium">{card.title}</span>
+                  <span className="mt-0.5 block text-xs text-white/50">
+                    {card.kicker}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
+  );
+}
+
+function BoardCardView({
+  card,
+  state,
+  onFocus,
+}: {
+  card: BoardCard;
+  state: "idle" | "front";
+  onFocus: (id: string | null) => void;
+}) {
+  return (
+    <article
+      data-state={state}
+      style={{ "--card-accent": card.accent } as CSSProperties}
+      className="expand-card"
+      onClick={(event) => {
+        if (state === "front") return;
+        const target = event.target as HTMLElement;
+        if (target.closest("a, button, input")) return;
+        onFocus(card.id);
+      }}
+    >
+      <header className="expand-card-header">
+        <div className="min-w-0">
+          <p className="truncate text-xs text-white/50">{card.kicker}</p>
+          <h3 className="mt-1 text-lg font-semibold tracking-tight">
+            {card.title}
+          </h3>
+        </div>
+        {state === "front" ? (
+          <button
+            type="button"
+            className="rounded-full bg-white/8 px-3 py-1.5 text-sm text-white/70 hover:bg-white/12 hover:text-white"
+            onClick={() => onFocus(null)}
+          >
+            Close
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="rounded-full bg-white/6 px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 hover:text-white"
+            onClick={() => onFocus(card.id)}
+          >
+            Expand
+          </button>
+        )}
+      </header>
+      <div className="expand-card-body">{card.children}</div>
+    </article>
   );
 }

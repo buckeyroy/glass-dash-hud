@@ -5,13 +5,13 @@ export type Appearance = {
   deskDim: number;
 };
 
-export const APPEARANCE_KEY = "apex-appearance";
+export const APPEARANCE_KEY = "apex-appearance-v2";
 
 export const DEFAULT_APPEARANCE: Appearance = {
   tint: "#16141c",
-  opacity: 0.38,
-  blur: 28,
-  deskDim: 0.22,
+  opacity: 0.52,
+  blur: 30,
+  deskDim: 0.32,
 };
 
 export const TINTS = [

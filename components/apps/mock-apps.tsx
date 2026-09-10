@@ -7,10 +7,11 @@ import {
   StatusLine,
 } from "@/components/apps/shared";
 
-export function EmailInboxList() {
+export function EmailInboxList({ limit }: { limit?: number }) {
+  const messages = INBOX.slice(0, limit ?? INBOX.length);
   return (
     <RowList>
-      {INBOX.map((message) => (
+      {messages.map((message) => (
         <InboxRow
           key={message.id}
           from={message.from}

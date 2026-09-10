@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState, type ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import {
-  Bell,
   Box,
   Cloud,
   LayoutDashboard,
@@ -19,7 +18,6 @@ import {
   Bot,
   Globe,
 } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { APPS, type AppId } from "@/lib/apps";
 import { AI_TOOLS, type AiToolId, type PanelId } from "@/lib/ai-tools";
@@ -57,13 +55,6 @@ const AI_ICONS: Record<AiToolId, ComponentType<{ className?: string }>> = {
   tools: Wrench,
   tts: AudioLines,
 };
-
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
 
 function appIcon(id: AppId) {
   switch (id) {
@@ -121,11 +112,23 @@ function panelMark(panel: PanelId) {
   }
 }
 
+function panelTitle(panel: PanelId) {
+  switch (panel) {
+    case "apps":
+      return "Apps";
+    case "ai":
+      return "AI tools";
+    case "browser":
+      return "Browser";
+    default:
+      return assertNever(panel);
+  }
+}
+
 export function ControlPanel() {
   const [panel, setPanel] = useState<PanelId>("apps");
   const [appView, setAppView] = useState<AppId>("home");
   const [aiView, setAiView] = useState<AiToolId>("home");
-  const [query, setQuery] = useState("");
   const [address, setAddress] = useState("");
   const [quick, setQuick] = useState<QuickSearchId>("web");
   const [browserTarget, setBrowserTarget] = useState<BrowserTarget | null>(null);
@@ -136,29 +139,8 @@ export function ControlPanel() {
     day: "numeric",
   }).format(new Date());
 
-  const appTiles = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return APPS;
-    return APPS.filter(
-      (app) =>
-        app.label.toLowerCase().includes(q) ||
-        app.blurb.toLowerCase().includes(q)
-    );
-  }, [query]);
-
-  const aiTiles = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return AI_TOOLS;
-    return AI_TOOLS.filter(
-      (tool) =>
-        tool.label.toLowerCase().includes(q) ||
-        tool.blurb.toLowerCase().includes(q)
-    );
-  }, [query]);
-
   function openPanel(next: PanelId) {
     setPanel(next);
-    setQuery("");
     switch (next) {
       case "apps":
         setAppView("home");
@@ -197,7 +179,7 @@ export function ControlPanel() {
         : [{ id: "home" as const, label: "Start" }, ...BROWSER_BOOKMARKS];
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center gap-4 overflow-hidden px-3 py-6 sm:px-8">
+    <div className="relative flex min-h-screen w-full flex-col items-center justify-center gap-5 px-3 py-4 sm:px-8">
       <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
 
       <div className="w-full max-w-[1360px]">
@@ -216,7 +198,7 @@ export function ControlPanel() {
       </div>
 
       <div className="flex w-full max-w-[1360px] items-stretch gap-4">
-        <aside className="glass-panel hidden w-[72px] shrink-0 flex-col items-center justify-between rounded-[28px] py-5 lg:flex">
+        <aside className="glass-panel hidden w-[80px] shrink-0 flex-col items-center justify-between rounded-[28px] py-6 lg:flex">
           <div className="flex flex-col items-center gap-4">
             <button
               type="button"
@@ -240,6 +222,7 @@ export function ControlPanel() {
                   <button
                     key={`${panel}-${item.id}`}
                     type="button"
+                    title={item.label}
                     onClick={() =>
                       onSidebarClick(panel, item, setAppView, setAiView, visitUrl, () =>
                         setBrowserTarget(null)
@@ -266,18 +249,21 @@ export function ControlPanel() {
           </Avatar>
         </aside>
 
-        <main className="glass-panel flex min-h-[min(760px,calc(100vh-160px))] min-w-0 flex-1 flex-col rounded-[32px] p-5 shadow-[0_28px_80px_rgba(0,0,0,0.35)] sm:p-8">
-          <header className="flex flex-wrap items-start justify-between gap-4">
+        <main className="glass-panel flex min-h-[min(720px,calc(100vh-150px))] min-w-0 flex-1 flex-col rounded-[32px] p-6 shadow-[0_28px_80px_rgba(0,0,0,0.35)] sm:p-9">
+          <header className="flex flex-wrap items-center justify-between gap-6 border-b border-white/8 pb-6">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {greeting()}, Alex
-              </h1>
-              <p className="mt-1 text-sm text-white/70">
-                {today} · {panelLabel(panel)}
+              <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/45">
+                {panelLabel(panel)}
               </p>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+                {panelTitle(panel)}
+              </h1>
+              <p className="mt-1 text-sm text-white/55">{today}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex rounded-full bg-white/8 p-1">
+            <nav
+              className="flex rounded-full bg-black/15 p-1 ring-1 ring-white/8"
+              aria-label="Workspaces"
+            >
                 <button
                   type="button"
                   onClick={() => openPanel("apps")}
@@ -311,26 +297,7 @@ export function ControlPanel() {
                 >
                   Browser
                 </button>
-              </div>
-              {panel === "browser" ? null : (
-                <div className="glass-subtle flex h-10 w-[160px] items-center gap-2 rounded-full px-3">
-                  <Search className="h-4 w-4 text-white/70" />
-                  <Input
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder={panel === "apps" ? "Filter apps" : "Filter tools"}
-                    className="h-full border-0 bg-transparent p-0 text-sm text-white placeholder:text-white/55 focus-visible:ring-0"
-                  />
-                </div>
-              )}
-              <button
-                type="button"
-                aria-label="Notifications"
-                className="relative flex h-10 w-10 items-center justify-center rounded-full text-white/80 hover:bg-white/10"
-              >
-                <Bell className="h-4 w-4" />
-              </button>
-            </div>
+            </nav>
           </header>
 
           <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
@@ -370,14 +337,13 @@ export function ControlPanel() {
             })}
           </nav>
 
-          <div key={panel} className="board-slide mt-5 flex min-h-0 flex-1 flex-col">
+          <div key={panel} className="board-slide mt-8 flex min-h-0 flex-1 flex-col">
             {renderPanelBody({
               panel,
               appView,
               aiView,
-              appTiles,
-              aiTiles,
-              query,
+              appTiles: APPS,
+              aiTiles: AI_TOOLS,
               browserTarget,
               onVisit: visitUrl,
             })}
@@ -473,7 +439,6 @@ function renderPanelBody({
   aiView,
   appTiles,
   aiTiles,
-  query,
   browserTarget,
   onVisit,
 }: {
@@ -482,14 +447,13 @@ function renderPanelBody({
   aiView: AiToolId;
   appTiles: typeof APPS;
   aiTiles: typeof AI_TOOLS;
-  query: string;
   browserTarget: BrowserTarget | null;
   onVisit: (href: string) => void;
 }) {
   switch (panel) {
     case "apps":
       return appView === "home" ? (
-        <AppsHome tiles={appTiles} query={query} />
+        <AppsHome tiles={appTiles} />
       ) : (
         <div className="glass flex min-h-0 flex-1 flex-col rounded-[28px] p-6 sm:p-8">
           <AppStage id={appView} />

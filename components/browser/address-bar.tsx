@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, Plus, Search } from "lucide-react";
+import { Globe, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { AppearanceControls } from "@/components/dashboard/appearance-controls";
 import type { Appearance } from "@/lib/appearance";
@@ -25,19 +25,31 @@ export function AddressBar({
 }) {
   return (
     <form
-      className="w-full"
+      className="mx-auto w-full max-w-[1040px]"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
-      <div className="glass-panel flex h-12 items-center gap-3 rounded-full px-3 shadow-[0_18px_50px_rgba(0,0,0,0.35)] sm:px-4">
+      <div className="glass-panel flex h-12 items-center gap-2 rounded-full px-3 shadow-[0_18px_50px_rgba(0,0,0,0.35)] sm:gap-3 sm:px-4">
         <div className="hidden items-center gap-1.5 pl-1 sm:flex" aria-hidden>
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
         </div>
         <Globe className="h-4 w-4 shrink-0 text-white/50" />
+        <select
+          value={quick}
+          onChange={(event) => onQuick(event.target.value as QuickSearchId)}
+          aria-label="Search scope"
+          className="hidden max-w-[130px] cursor-pointer appearance-none rounded-full border border-white/8 bg-white/6 px-3 py-1.5 text-xs text-white/70 outline-none sm:block"
+        >
+          {QUICK_SEARCHES_LIST.map((item) => (
+            <option key={item.id} value={item.id} className="bg-[#19171d]">
+              {item.label}
+            </option>
+          ))}
+        </select>
         <Input
           value={value}
           onChange={(event) => onValue(event.target.value)}
@@ -53,25 +65,6 @@ export function AddressBar({
           Go
         </button>
         <AppearanceControls appearance={appearance} onChange={onAppearance} />
-        <span className="hidden text-white/35 sm:inline" aria-hidden>
-          <Plus className="h-4 w-4" />
-        </span>
-      </div>
-      <div className="mt-2 flex flex-wrap justify-center gap-2">
-        {QUICK_SEARCHES_LIST.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => onQuick(item.id)}
-            className={`rounded-full px-3 py-1 text-xs ${
-              quick === item.id
-                ? "bg-orange-400 text-slate-950"
-                : "glass-panel text-white/75 hover:text-white"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
       </div>
     </form>
   );

@@ -19,8 +19,9 @@ type HfResponse = {
   models: { id: string; likes: number; pipeline: string; url: string }[];
 };
 
-export function HackerNewsList() {
+export function HackerNewsList({ limit }: { limit?: number }) {
   const { data, error, loading } = useRemoteJson<HnResponse>("/api/hacker-news");
+  const stories = data?.stories.slice(0, limit ?? data.stories.length) ?? [];
   return (
     <>
       {loading ? <StatusLine>Loading top stories…</StatusLine> : null}
@@ -28,9 +29,9 @@ export function HackerNewsList() {
       {data?.stories.length === 0 ? (
         <StatusLine>No stories right now.</StatusLine>
       ) : null}
-      {data?.stories.length ? (
+      {stories.length ? (
         <RowList>
-          {data.stories.map((story, index) => (
+          {stories.map((story, index) => (
             <RowLink
               key={story.id}
               rank={index + 1}
@@ -53,8 +54,9 @@ export function HackerNewsApp() {
   );
 }
 
-export function RssHeadlineList() {
+export function RssHeadlineList({ limit }: { limit?: number }) {
   const { data, error, loading } = useRemoteJson<RssResponse>("/api/rss");
+  const items = data?.items.slice(0, limit ?? data.items.length) ?? [];
   return (
     <>
       {loading ? <StatusLine>Loading headlines…</StatusLine> : null}
@@ -62,9 +64,9 @@ export function RssHeadlineList() {
       {data?.items.length === 0 ? (
         <StatusLine>The feed is empty.</StatusLine>
       ) : null}
-      {data?.items.length ? (
+      {items.length ? (
         <RowList>
-          {data.items.map((item, index) => (
+          {items.map((item, index) => (
             <RowLink
               key={item.link}
               rank={index + 1}
