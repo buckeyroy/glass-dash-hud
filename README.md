@@ -8,6 +8,8 @@ The room wallpaper shows through the glass. Use the sliders on the floating bar 
 
 Widget headers use neutral blue glass with restrained green and cyan accents. Cards cast a deeper shadow so each widget reads as a distinct surface without adding another navigation layer.
 
+Each widget exposes a quiet online status and manual refresh action. Opening one widget unmounts the other live previews so hidden feeds stop fetching. The active workspace, selected app, and sidebar mode persist across reloads.
+
 ## Apps panel
 
 - **Incoming mail** — mock inbox with sender, subject, preview, and unread marks

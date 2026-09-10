@@ -28,6 +28,7 @@ import { AiStage } from "@/components/ai/ai-stage";
 import { AddressBar } from "@/components/browser/address-bar";
 import { BrowserPanel } from "@/components/browser/browser-panel";
 import { useAppearance } from "@/hooks/use-appearance";
+import { useWorkspacePreferences } from "@/hooks/use-workspace-preferences";
 import {
   BROWSER_BOOKMARKS,
   panelLabel,
@@ -111,14 +112,14 @@ function panelTitle(panel: PanelId) {
 }
 
 export function ControlPanel() {
-  const [panel, setPanel] = useState<PanelId>("apps");
-  const [appView, setAppView] = useState<AppId>("home");
-  const [aiView, setAiView] = useState<AiToolId>("home");
   const [address, setAddress] = useState("");
   const [quick, setQuick] = useState<QuickSearchId>("web");
   const [browserTarget, setBrowserTarget] = useState<BrowserTarget | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
+  const {
+    preferences: { panel, appView, aiView, sidebarCollapsed },
+    update: updateWorkspace,
+  } = useWorkspacePreferences();
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "short",
@@ -126,26 +127,22 @@ export function ControlPanel() {
   }).format(new Date());
 
   function openPanel(next: PanelId) {
-    setPanel(next);
-    switch (next) {
-      case "apps":
-        setAppView("home");
-        return;
-      case "ai":
-        setAiView("home");
-        return;
-      case "browser":
-        return;
-      default:
-        return assertNever(next);
-    }
+    updateWorkspace({ panel: next });
+  }
+
+  function setAppView(next: AppId) {
+    updateWorkspace({ appView: next });
+  }
+
+  function setAiView(next: AiToolId) {
+    updateWorkspace({ aiView: next });
   }
 
   function runAddress(nextQuick: QuickSearchId = quick) {
     const target = resolveAddress(address, nextQuick);
     if (!target) return;
     setBrowserTarget(target);
-    setPanel("browser");
+    updateWorkspace({ panel: "browser" });
   }
 
   function visitUrl(href: string) {
@@ -154,7 +151,7 @@ export function ControlPanel() {
     setAddress(href);
     setQuick("web");
     setBrowserTarget(target);
-    setPanel("browser");
+    updateWorkspace({ panel: "browser" });
   }
 
   const sidebar =
@@ -191,7 +188,9 @@ export function ControlPanel() {
               title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-expanded={!sidebarCollapsed}
-              onClick={() => setSidebarCollapsed((value) => !value)}
+              onClick={() =>
+                updateWorkspace({ sidebarCollapsed: !sidebarCollapsed })
+              }
               className={`flex h-8 w-8 items-center justify-center rounded-xl text-white/45 hover:bg-white/8 hover:text-white ${
                 sidebarCollapsed ? "" : "ml-auto"
               }`}
