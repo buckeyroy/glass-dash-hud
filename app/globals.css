@@ -237,7 +237,6 @@
 .focused-workspace {
   position: relative;
   min-height: min(660px, calc(100vh - 260px));
-  padding-right: 132px;
 }
 
 .focused-workspace .expand-card[data-state="front"] {
@@ -249,53 +248,6 @@
 
 .focused-workspace .expand-card[data-state="front"] .expand-card-body {
   max-height: none;
-}
-
-.edge-tabs {
-  position: absolute;
-  right: 0;
-  top: 1.25rem;
-  display: flex;
-  width: 116px;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.edge-tab {
-  display: flex;
-  min-height: 46px;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 14px;
-  padding: 0.65rem 0.7rem;
-  text-align: left;
-  font-size: 0.75rem;
-  color: rgba(255, 255, 255, 0.62);
-  background: rgb(var(--panel-rgb) / calc(var(--panel-alpha) + 0.18));
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.edge-tab:hover {
-  color: white;
-  background: rgb(var(--panel-rgb) / calc(var(--panel-alpha) + 0.3));
-}
-
-@media (max-width: 700px) {
-  .focused-workspace {
-    padding-right: 0;
-    padding-bottom: 72px;
-  }
-
-  .edge-tabs {
-    inset: auto 0 0;
-    width: auto;
-    flex-direction: row;
-    overflow-x: auto;
-  }
-
-  .edge-tab {
-    flex: 0 0 auto;
-  }
 }
 
 @keyframes widget-expand {

@@ -11,7 +11,6 @@ import {
   Rss,
   Search,
   Sparkles,
-  Cpu,
   AudioLines,
   AppWindow,
   Wrench,
@@ -56,6 +55,16 @@ const AI_ICONS: Record<AiToolId, ComponentType<{ className?: string }>> = {
   tts: AudioLines,
 };
 
+const WORKSPACES: {
+  id: PanelId;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+}[] = [
+  { id: "apps", label: "Apps", icon: LayoutDashboard },
+  { id: "ai", label: "AI tools", icon: Sparkles },
+  { id: "browser", label: "Browser", icon: Globe },
+];
+
 function appIcon(id: AppId) {
   switch (id) {
     case "home":
@@ -83,32 +92,6 @@ function aiIcon(id: AiToolId) {
       return AI_ICONS[id];
     default:
       return assertNever(id);
-  }
-}
-
-function nextPanel(panel: PanelId): PanelId {
-  switch (panel) {
-    case "apps":
-      return "ai";
-    case "ai":
-      return "browser";
-    case "browser":
-      return "apps";
-    default:
-      return assertNever(panel);
-  }
-}
-
-function panelMark(panel: PanelId) {
-  switch (panel) {
-    case "apps":
-      return "A";
-    case "ai":
-      return <Cpu className="h-4 w-4" />;
-    case "browser":
-      return <Globe className="h-4 w-4" />;
-    default:
-      return assertNever(panel);
   }
 }
 
@@ -179,36 +162,50 @@ export function ControlPanel() {
         : [{ id: "home" as const, label: "Start" }, ...BROWSER_BOOKMARKS];
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col items-center justify-center gap-5 px-3 py-4 sm:px-8">
+    <div className="relative flex min-h-screen w-full items-center justify-center px-3 py-4 sm:px-8">
       <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
 
-      <div className="w-full max-w-[1360px]">
-        <AddressBar
-          value={address}
-          quick={quick}
-          onValue={setAddress}
-          onQuick={(id) => {
-            setQuick(id);
-            if (address.trim()) runAddress(id);
-          }}
-          onSubmit={() => runAddress()}
-          appearance={appearance}
-          onAppearance={updateAppearance}
-        />
-      </div>
+      <div className="glass-panel flex min-h-[min(840px,calc(100vh-32px))] w-full max-w-[1440px] overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]">
+        <aside className="hidden w-[232px] shrink-0 flex-col border-r border-white/8 bg-black/12 px-4 py-6 lg:flex">
+          <div className="flex items-center gap-3 px-2">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-400 font-bold text-slate-950">
+              A
+            </span>
+            <div>
+              <p className="font-semibold">Apex</p>
+              <p className="text-xs text-white/45">Control desk</p>
+            </div>
+          </div>
 
-      <div className="flex w-full max-w-[1360px] items-stretch gap-4">
-        <aside className="glass-panel hidden w-[80px] shrink-0 flex-col items-center justify-between rounded-[28px] py-6 lg:flex">
-          <div className="flex flex-col items-center gap-4">
-            <button
-              type="button"
-              onClick={() => openPanel(nextPanel(panel))}
-              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-400 text-sm font-bold text-slate-950"
-              aria-label="Switch panel"
-            >
-              {panelMark(panel)}
-            </button>
-            <nav className="flex flex-col gap-2">
+          <nav className="mt-8" aria-label="Workspaces">
+            <p className="px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35">
+              Workspaces
+            </p>
+            <div className="mt-2 space-y-1">
+              {WORKSPACES.map((workspace) => (
+                <button
+                  key={workspace.id}
+                  type="button"
+                  onClick={() => openPanel(workspace.id)}
+                  aria-current={panel === workspace.id ? "page" : undefined}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+                    panel === workspace.id
+                      ? "bg-white/10 text-white"
+                      : "text-white/55 hover:bg-white/6 hover:text-white"
+                  }`}
+                >
+                  <workspace.icon className="h-4 w-4" />
+                  {workspace.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+
+          <nav className="mt-7 min-h-0 flex-1 overflow-y-auto" aria-label={panelTitle(panel)}>
+            <p className="px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35">
+              {panelTitle(panel)}
+            </p>
+            <div className="mt-2 space-y-1">
               {sidebar.map((item) => {
                 const Icon = sidebarIcon(panel, item.id);
                 const active = isSidebarActive(
@@ -230,125 +227,130 @@ export function ControlPanel() {
                     }
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
-                    className={`flex h-10 w-10 items-center justify-center rounded-2xl transition ${
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${
                       active
-                        ? "bg-orange-400 text-slate-950 shadow-[0_0_22px_rgba(251,146,60,0.35)]"
-                        : "text-white/70 hover:bg-white/10 hover:text-white"
+                        ? "bg-orange-400 text-slate-950"
+                        : "text-white/55 hover:bg-white/6 hover:text-white"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          <div className="mt-6 flex items-center gap-3 border-t border-white/8 px-2 pt-5">
+            <Avatar className="h-9 w-9 border border-white/15">
+              <AvatarFallback className="bg-white/10 text-xs font-semibold text-white">
+                AM
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <p className="text-sm font-medium">Alex Morgan</p>
+              <p className="text-xs text-white/40">Local workspace</p>
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="border-b border-white/8 p-4 sm:px-7 sm:py-5">
+            <AddressBar
+              value={address}
+              quick={quick}
+              onValue={setAddress}
+              onQuick={(id) => {
+                setQuick(id);
+                if (address.trim()) runAddress(id);
+              }}
+              onSubmit={() => runAddress()}
+              appearance={appearance}
+              onAppearance={updateAppearance}
+            />
+          </header>
+
+          <nav className="flex gap-2 overflow-x-auto border-b border-white/8 px-4 py-3 lg:hidden">
+            {WORKSPACES.map((workspace) => (
+              <button
+                key={workspace.id}
+                type="button"
+                onClick={() => openPanel(workspace.id)}
+                className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm ${
+                  panel === workspace.id
+                    ? "bg-orange-400 text-slate-950"
+                    : "bg-white/6 text-white/65"
+                }`}
+              >
+                <workspace.icon className="h-4 w-4" />
+                {workspace.label}
+              </button>
+            ))}
+          </nav>
+
+          <main className="min-h-0 flex-1 overflow-y-auto p-6 sm:p-9">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/45">
+                  {panelLabel(panel)}
+                </p>
+                <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+                  {panelTitle(panel)}
+                </h1>
+                <p className="mt-1 text-sm text-white/55">{today}</p>
+              </div>
+            </header>
+
+            <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+              {sidebar.map((item) => {
+                const Icon = sidebarIcon(panel, item.id);
+                const active = isSidebarActive(
+                  panel,
+                  item.id,
+                  appView,
+                  aiView,
+                  browserTarget
+                );
+                return (
+                  <button
+                    key={`m-${panel}-${item.id}`}
+                    type="button"
+                    onClick={() =>
+                      onSidebarClick(
+                        panel,
+                        item,
+                        setAppView,
+                        setAiView,
+                        visitUrl,
+                        () => setBrowserTarget(null)
+                      )
+                    }
+                    className={`flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
+                      active
+                        ? "bg-orange-400 text-slate-950"
+                        : "glass-subtle text-white/80"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {item.label}
                   </button>
                 );
               })}
             </nav>
-          </div>
-          <Avatar className="h-9 w-9 border border-white/20">
-            <AvatarFallback className="bg-sky-200 text-xs font-semibold text-slate-900">
-              AM
-            </AvatarFallback>
-          </Avatar>
-        </aside>
 
-        <main className="glass-panel flex min-h-[min(720px,calc(100vh-150px))] min-w-0 flex-1 flex-col rounded-[32px] p-6 shadow-[0_28px_80px_rgba(0,0,0,0.35)] sm:p-9">
-          <header className="flex flex-wrap items-center justify-between gap-6 border-b border-white/8 pb-6">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/45">
-                {panelLabel(panel)}
-              </p>
-              <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-                {panelTitle(panel)}
-              </h1>
-              <p className="mt-1 text-sm text-white/55">{today}</p>
-            </div>
-            <nav
-              className="flex rounded-full bg-black/15 p-1 ring-1 ring-white/8"
-              aria-label="Workspaces"
-            >
-                <button
-                  type="button"
-                  onClick={() => openPanel("apps")}
-                  className={`rounded-full px-3 py-1.5 text-sm ${
-                    panel === "apps"
-                      ? "bg-orange-400 text-slate-950"
-                      : "text-white/70 hover:text-white"
-                  }`}
-                >
-                  Apps
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openPanel("ai")}
-                  className={`rounded-full px-3 py-1.5 text-sm ${
-                    panel === "ai"
-                      ? "bg-orange-400 text-slate-950"
-                      : "text-white/70 hover:text-white"
-                  }`}
-                >
-                  AI
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openPanel("browser")}
-                  className={`rounded-full px-3 py-1.5 text-sm ${
-                    panel === "browser"
-                      ? "bg-orange-400 text-slate-950"
-                      : "text-white/70 hover:text-white"
-                  }`}
-                >
-                  Browser
-                </button>
-            </nav>
-          </header>
-
-          <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
-            {sidebar.map((item) => {
-              const Icon = sidebarIcon(panel, item.id);
-              const active = isSidebarActive(
+            <div key={panel} className="board-slide mt-8 flex min-h-0 flex-1 flex-col">
+              {renderPanelBody({
                 panel,
-                item.id,
                 appView,
                 aiView,
-                browserTarget
-              );
-              return (
-                <button
-                  key={`m-${panel}-${item.id}`}
-                  type="button"
-                  onClick={() =>
-                    onSidebarClick(
-                      panel,
-                      item,
-                      setAppView,
-                      setAiView,
-                      visitUrl,
-                      () => setBrowserTarget(null)
-                    )
-                  }
-                  className={`flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
-                    active
-                      ? "bg-orange-400 text-slate-950"
-                      : "glass-subtle text-white/80"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div key={panel} className="board-slide mt-8 flex min-h-0 flex-1 flex-col">
-            {renderPanelBody({
-              panel,
-              appView,
-              aiView,
-              appTiles: APPS,
-              aiTiles: AI_TOOLS,
-              browserTarget,
-              onVisit: visitUrl,
-            })}
-          </div>
-        </main>
+                appTiles: APPS,
+                aiTiles: AI_TOOLS,
+                browserTarget,
+                onVisit: visitUrl,
+              })}
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );

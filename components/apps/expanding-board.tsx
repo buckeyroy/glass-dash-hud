@@ -51,24 +51,6 @@ export function ExpandingBoard({
           state="front"
           onFocus={onFocus}
         />
-        <nav className="edge-tabs" aria-label="Other widgets">
-          {cards
-            .filter((card) => card.id !== focusedCard.id)
-            .map((card) => (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => onFocus(card.id)}
-                className="edge-tab"
-              >
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: card.accent }}
-                />
-                {card.title}
-              </button>
-            ))}
-        </nav>
       </div>
     );
   }

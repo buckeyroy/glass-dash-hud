@@ -25,13 +25,13 @@ export function AddressBar({
 }) {
   return (
     <form
-      className="mx-auto w-full max-w-[1040px]"
+      className="w-full"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
-      <div className="glass-panel flex h-12 items-center gap-2 rounded-full px-3 shadow-[0_18px_50px_rgba(0,0,0,0.35)] sm:gap-3 sm:px-4">
+      <div className="flex h-12 items-center gap-2 rounded-2xl border border-white/8 bg-black/15 px-3 sm:gap-3 sm:px-4">
         <div className="hidden items-center gap-1.5 pl-1 sm:flex" aria-hidden>
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />

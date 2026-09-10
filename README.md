@@ -1,8 +1,8 @@
 # Apex — Modular Control Panel
 
-A glassmorphic React control surface with **Apps**, **AI**, and **Browser** workspaces. Each home shows three primary widgets and keeps secondary tools in a quiet launcher strip. Expand one widget and the others become labeled edge tabs.
+A glassmorphic React control surface with **Apps**, **AI**, and **Browser** workspaces. One full-height labeled sidebar handles all workspace and app navigation. Each home shows three primary widgets and keeps secondary tools in a quiet launcher strip.
 
-An address bar floats above the glass panel for quick web searches or a URL. Search results land in the Browser panel.
+The address bar is docked to the top of the same workspace shell for quick web searches or a URL. Search results land in the Browser panel.
 
 The room wallpaper shows through the glass. Use the sliders on the floating bar to change panel tint, transparency, blur, and how dim the desktop is. Choices are saved in the browser.
 
