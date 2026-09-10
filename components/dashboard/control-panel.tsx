@@ -16,6 +16,8 @@ import {
   Wrench,
   Bot,
   Globe,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { APPS, type AppId } from "@/lib/apps";
@@ -115,6 +117,7 @@ export function ControlPanel() {
   const [address, setAddress] = useState("");
   const [quick, setQuick] = useState<QuickSearchId>("web");
   const [browserTarget, setBrowserTarget] = useState<BrowserTarget | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
@@ -166,19 +169,47 @@ export function ControlPanel() {
       <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
 
       <div className="glass-panel flex min-h-[min(840px,calc(100vh-32px))] w-full max-w-[1440px] overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]">
-        <aside className="hidden w-[232px] shrink-0 flex-col border-r border-white/8 bg-black/12 px-4 py-6 lg:flex">
-          <div className="flex items-center gap-3 px-2">
+        <aside
+          className={`hidden shrink-0 flex-col border-r border-white/8 bg-black/12 py-6 transition-[width,padding] duration-300 lg:flex ${
+            sidebarCollapsed ? "w-[76px] px-3" : "w-[232px] px-4"
+          }`}
+        >
+          <div
+            className={`flex items-center ${
+              sidebarCollapsed ? "flex-col gap-3" : "gap-3 px-2"
+            }`}
+          >
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-400 font-bold text-emerald-950 shadow-[0_8px_24px_rgba(52,211,153,0.24)]">
               A
             </span>
-            <div>
+            <div className={sidebarCollapsed ? "hidden" : ""}>
               <p className="font-semibold">Apex</p>
               <p className="text-xs text-white/45">Control desk</p>
             </div>
+            <button
+              type="button"
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!sidebarCollapsed}
+              onClick={() => setSidebarCollapsed((value) => !value)}
+              className={`flex h-8 w-8 items-center justify-center rounded-xl text-white/45 hover:bg-white/8 hover:text-white ${
+                sidebarCollapsed ? "" : "ml-auto"
+              }`}
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
           </div>
 
           <nav className="mt-8" aria-label="Workspaces">
-            <p className="px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35">
+            <p
+              className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
+                sidebarCollapsed ? "sr-only" : ""
+              }`}
+            >
               Workspaces
             </p>
             <div className="mt-2 space-y-1">
@@ -186,23 +217,32 @@ export function ControlPanel() {
                 <button
                   key={workspace.id}
                   type="button"
+                  title={workspace.label}
                   onClick={() => openPanel(workspace.id)}
                   aria-current={panel === workspace.id ? "page" : undefined}
-                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+                  className={`flex w-full items-center rounded-xl py-2.5 text-sm transition ${
+                    sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                  } ${
                     panel === workspace.id
                       ? "bg-emerald-400/12 text-emerald-200 ring-1 ring-emerald-300/20"
                       : "text-white/55 hover:bg-white/6 hover:text-white"
                   }`}
                 >
                   <workspace.icon className="h-4 w-4" />
-                  {workspace.label}
+                  <span className={sidebarCollapsed ? "sr-only" : ""}>
+                    {workspace.label}
+                  </span>
                 </button>
               ))}
             </div>
           </nav>
 
           <nav className="mt-7 min-h-0 flex-1 overflow-y-auto" aria-label={panelTitle(panel)}>
-            <p className="px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35">
+            <p
+              className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
+                sidebarCollapsed ? "sr-only" : ""
+              }`}
+            >
               {panelTitle(panel)}
             </p>
             <div className="mt-2 space-y-1">
@@ -227,27 +267,39 @@ export function ControlPanel() {
                     }
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${
+                    className={`flex w-full items-center rounded-xl py-2.5 text-left text-sm transition ${
+                      sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                    } ${
                       active
                         ? "bg-emerald-400 text-emerald-950"
                         : "text-white/55 hover:bg-white/6 hover:text-white"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
-                    <span className="truncate">{item.label}</span>
+                    <span
+                      className={
+                        sidebarCollapsed ? "sr-only" : "truncate"
+                      }
+                    >
+                      {item.label}
+                    </span>
                   </button>
                 );
               })}
             </div>
           </nav>
 
-          <div className="mt-6 flex items-center gap-3 border-t border-white/8 px-2 pt-5">
+          <div
+            className={`mt-6 flex items-center border-t border-white/8 pt-5 ${
+              sidebarCollapsed ? "justify-center" : "gap-3 px-2"
+            }`}
+          >
             <Avatar className="h-9 w-9 border border-white/15">
               <AvatarFallback className="bg-white/10 text-xs font-semibold text-white">
                 AM
               </AvatarFallback>
             </Avatar>
-            <div>
+            <div className={sidebarCollapsed ? "hidden" : ""}>
               <p className="text-sm font-medium">Alex Morgan</p>
               <p className="text-xs text-white/40">Local workspace</p>
             </div>
