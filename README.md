@@ -15,6 +15,7 @@ Each widget exposes a quiet online status and manual refresh action. Opening one
 - **Incoming mail** — IMAP inbox (`/api/email`)
 - **Hacker News** — live top 5 story headlines (`/api/hacker-news`)
 - **News RSS** — BBC World, 5 headlines (`/api/rss`)
+- **Tasks** — local to-do list persisted in the browser
 - **Google Cloud** — project listing via service account (`/api/gcloud`)
 - **Dropbox** — root folder listing via access token (`/api/dropbox`)
 - **WhatsApp** — placeholder until you add a Meta business token (`/api/whatsapp`)
@@ -42,6 +43,10 @@ Hugging Face lives here, not on Apps:
 - **Command palette** — press `Cmd+K` / `Ctrl+K` to jump to any workspace, app, AI tool, or bookmark
 - **Drag-and-drop** — drag the grip handle on a primary widget to reorder; drop on the launcher strip to unpin; click the pin icon on a launcher item to pin it back
 - **Mobile** — below the `lg` breakpoint the workspace switcher becomes a floating bottom rail and the main area keeps a single-column widget stack
+
+## Deploying
+
+To publish on Netlify, add a `NETLIFY_AUTH_TOKEN` in **Cursor Dashboard → Cloud Agents → Secrets**, then run `npx netlify deploy --prod`. The build command is `npm run build` and the publish directory is `.next`.
 
 ## Connecting services
 
