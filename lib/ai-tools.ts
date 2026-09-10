@@ -1,4 +1,11 @@
-export type AiToolId = "home" | "webllm" | "hfnews" | "spaces" | "tools" | "tts";
+export type AiToolId =
+  | "home"
+  | "huggingface"
+  | "webllm"
+  | "hfnews"
+  | "spaces"
+  | "tools"
+  | "tts";
 
 export type AiToolMeta = {
   id: Exclude<AiToolId, "home">;
@@ -7,6 +14,11 @@ export type AiToolMeta = {
 };
 
 export const AI_TOOLS: AiToolMeta[] = [
+  {
+    id: "huggingface",
+    label: "Hugging Face",
+    blurb: "Hub browser · models and search",
+  },
   {
     id: "webllm",
     label: "Web LLMs",

@@ -1,15 +1,38 @@
-import { AppShell, MockRow, RowList, StatusLine } from "@/components/apps/shared";
+import { INBOX } from "@/lib/inbox";
+import {
+  AppShell,
+  InboxRow,
+  MockRow,
+  RowList,
+  StatusLine,
+} from "@/components/apps/shared";
+
+export function EmailInboxList() {
+  return (
+    <RowList>
+      {INBOX.map((message) => (
+        <InboxRow
+          key={message.id}
+          from={message.from}
+          subject={message.subject}
+          preview={message.preview}
+          time={message.time}
+          unread={message.unread}
+        />
+      ))}
+    </RowList>
+  );
+}
 
 export function EmailApp() {
+  const unread = INBOX.filter((message) => message.unread).length;
   return (
-    <AppShell title="Email" meta="Mock inbox">
-      <StatusLine>Connect IMAP or Gmail later. Showing a local inbox.</StatusLine>
-      <div className="mt-4">
-        <RowList>
-          <MockRow title="Design team — Q3 board review" meta="9:41 AM" />
-          <MockRow title="Sarah Chen — Figma comments" meta="10:15 AM" />
-          <MockRow title="Stripe — Invoice #2841" meta="11:02 AM" />
-        </RowList>
+    <AppShell title="Email" meta={`${INBOX.length} messages · ${unread} unread`}>
+      <StatusLine>
+        Connect IMAP or Gmail later. New mail stays at the top of this list.
+      </StatusLine>
+      <div className="mt-5">
+        <EmailInboxList />
       </div>
     </AppShell>
   );

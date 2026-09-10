@@ -9,9 +9,12 @@ import {
   TtsTool,
   WebLlmTool,
 } from "@/components/ai/ai-tools";
+import { HuggingFaceApp } from "@/components/apps/live-apps";
 
 export function AiStage({ id }: { id: Exclude<AiToolId, "home"> }) {
   switch (id) {
+    case "huggingface":
+      return <HuggingFaceApp />;
     case "webllm":
       return <WebLlmTool />;
     case "hfnews":

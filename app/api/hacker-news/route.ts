@@ -21,7 +21,7 @@ export async function GET() {
       );
     }
     const ids = (await idsRes.json()) as number[];
-    const top = ids.slice(0, 8);
+    const top = ids.slice(0, 5);
     const stories = (
       await Promise.all(
         top.map(async (id) => {

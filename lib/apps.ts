@@ -4,7 +4,6 @@ export type AppId =
   | "gcloud"
   | "dropbox"
   | "whatsapp"
-  | "huggingface"
   | "rss"
   | "hackernews";
 
@@ -15,18 +14,12 @@ export type AppMeta = {
 };
 
 export const APPS: AppMeta[] = [
-  { id: "email", label: "Email", blurb: "Inbox · mock until IMAP/OAuth" },
+  { id: "email", label: "Email", blurb: "Incoming mail" },
+  { id: "hackernews", label: "Hacker News", blurb: "Top 5 stories" },
+  { id: "rss", label: "News RSS", blurb: "BBC World headlines" },
   { id: "gcloud", label: "Google Cloud", blurb: "Projects · connect later" },
   { id: "dropbox", label: "Dropbox", blurb: "Files · connect later" },
   { id: "whatsapp", label: "WhatsApp", blurb: "Chats · connect later" },
-  { id: "huggingface", label: "Hugging Face", blurb: "Live Hub browser" },
-  { id: "rss", label: "News RSS", blurb: "BBC World feed" },
-  { id: "hackernews", label: "Hacker News", blurb: "Top stories" },
 ];
 
-export function isAppId(value: string): value is AppId {
-  return (
-    value === "home" ||
-    APPS.some((app) => app.id === value)
-  );
-}
+export const HOME_LIST_APPS: AppId[] = ["email", "hackernews", "rss"];

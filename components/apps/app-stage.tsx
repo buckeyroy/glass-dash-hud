@@ -2,11 +2,7 @@
 
 import type { AppId } from "@/lib/apps";
 import { assertNever } from "@/lib/types";
-import {
-  HuggingFaceApp,
-  HackerNewsApp,
-  RssApp,
-} from "@/components/apps/live-apps";
+import { HackerNewsApp, RssApp } from "@/components/apps/live-apps";
 import {
   DropboxApp,
   EmailApp,
@@ -24,8 +20,6 @@ export function AppStage({ id }: { id: Exclude<AppId, "home"> }) {
       return <DropboxApp />;
     case "whatsapp":
       return <WhatsAppApp />;
-    case "huggingface":
-      return <HuggingFaceApp />;
     case "rss":
       return <RssApp />;
     case "hackernews":

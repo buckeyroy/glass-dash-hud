@@ -13,7 +13,7 @@ export async function GET() {
       );
     }
     const xml = await res.text();
-    const items = parseRssItems(xml, "BBC World", 8);
+    const items = parseRssItems(xml, "BBC World", 5);
     if (items.length === 0) {
       return NextResponse.json(
         { error: "The news feed returned no stories." },

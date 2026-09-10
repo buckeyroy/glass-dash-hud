@@ -23,6 +23,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { APPS, type AppId } from "@/lib/apps";
 import { AI_TOOLS, type AiToolId, type PanelId } from "@/lib/ai-tools";
 import { AppStage } from "@/components/apps/app-stage";
+import { AiHome, AppsHome } from "@/components/apps/home-lists";
 import { AiStage } from "@/components/ai/ai-stage";
 import { assertNever } from "@/lib/types";
 
@@ -32,13 +33,13 @@ const APP_ICONS: Record<AppId, ComponentType<{ className?: string }>> = {
   gcloud: Cloud,
   dropbox: Box,
   whatsapp: MessageCircle,
-  huggingface: Sparkles,
   rss: Rss,
   hackernews: Newspaper,
 };
 
 const AI_ICONS: Record<AiToolId, ComponentType<{ className?: string }>> = {
   home: LayoutDashboard,
+  huggingface: Sparkles,
   webllm: Bot,
   hfnews: Newspaper,
   spaces: AppWindow,
@@ -60,7 +61,6 @@ function appIcon(id: AppId) {
     case "gcloud":
     case "dropbox":
     case "whatsapp":
-    case "huggingface":
     case "rss":
     case "hackernews":
       return APP_ICONS[id];
@@ -72,6 +72,7 @@ function appIcon(id: AppId) {
 function aiIcon(id: AiToolId) {
   switch (id) {
     case "home":
+    case "huggingface":
     case "webllm":
     case "hfnews":
     case "spaces":
@@ -134,7 +135,7 @@ export function ControlPanel() {
         <div className="absolute bottom-16 right-16 h-80 w-80 rounded-full bg-cyan-400/18 blur-[110px]" />
       </div>
 
-      <div className="flex w-full max-w-[1180px] items-stretch gap-4">
+      <div className="flex w-full max-w-[1360px] items-stretch gap-4">
         <aside className="glass hidden w-[72px] shrink-0 flex-col items-center justify-between rounded-[28px] py-5 lg:flex">
           <div className="flex flex-col items-center gap-4">
             <button
@@ -270,27 +271,23 @@ export function ControlPanel() {
           <div key={panel} className="board-slide mt-8 flex min-h-0 flex-1 flex-col">
             {panel === "apps" ? (
               appView === "home" ? (
-                <TileGrid
-                  items={appTiles.map((app) => ({
-                    id: app.id,
-                    label: app.label,
-                    blurb: app.blurb,
-                    icon: appIcon(app.id),
-                    onOpen: () => setAppView(app.id),
-                  }))}
-                  empty="No apps match that search."
+                <AppsHome
+                  tiles={appTiles}
+                  query={query}
+                  onOpen={(id) => setAppView(id)}
                 />
               ) : (
                 <AppStage id={appView} />
               )
             ) : aiView === "home" ? (
-              <TileGrid
+              <AiHome
                 items={aiTiles.map((tool) => ({
                   id: tool.id,
                   label: tool.label,
                   blurb: tool.blurb,
                   icon: aiIcon(tool.id),
                   onOpen: () => setAiView(tool.id),
+                  featured: tool.id === "huggingface",
                 }))}
                 empty="No tools match that search."
               />
@@ -304,40 +301,3 @@ export function ControlPanel() {
   );
 }
 
-function TileGrid({
-  items,
-  empty,
-}: {
-  items: {
-    id: string;
-    label: string;
-    blurb: string;
-    icon: ComponentType<{ className?: string }>;
-    onOpen: () => void;
-  }[];
-  empty: string;
-}) {
-  if (items.length === 0) {
-    return <p className="text-sm text-white/70">{empty}</p>;
-  }
-  return (
-    <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          onClick={item.onOpen}
-          className="glass flex items-start gap-3 rounded-3xl p-4 text-left transition hover:bg-white/10"
-        >
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/8">
-            <item.icon className="h-4 w-4 text-orange-300" />
-          </span>
-          <span>
-            <span className="block font-semibold">{item.label}</span>
-            <span className="mt-1 block text-sm text-white/70">{item.blurb}</span>
-          </span>
-        </button>
-      ))}
-    </section>
-  );
-}

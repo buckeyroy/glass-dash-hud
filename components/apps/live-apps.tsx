@@ -19,10 +19,10 @@ type HfResponse = {
   models: { id: string; likes: number; pipeline: string; url: string }[];
 };
 
-export function HackerNewsApp() {
+export function HackerNewsList() {
   const { data, error, loading } = useRemoteJson<HnResponse>("/api/hacker-news");
   return (
-    <AppShell title="Hacker News" meta="news.ycombinator.com">
+    <>
       {loading ? <StatusLine>Loading top stories…</StatusLine> : null}
       {error ? <StatusLine>{error}</StatusLine> : null}
       {data?.stories.length === 0 ? (
@@ -30,9 +30,10 @@ export function HackerNewsApp() {
       ) : null}
       {data?.stories.length ? (
         <RowList>
-          {data.stories.map((story) => (
+          {data.stories.map((story, index) => (
             <RowLink
               key={story.id}
+              rank={index + 1}
               href={story.url}
               title={story.title}
               meta={`${story.score} points · ${story.by}`}
@@ -40,14 +41,22 @@ export function HackerNewsApp() {
           ))}
         </RowList>
       ) : null}
+    </>
+  );
+}
+
+export function HackerNewsApp() {
+  return (
+    <AppShell title="Hacker News" meta="Top 5 · news.ycombinator.com">
+      <HackerNewsList />
     </AppShell>
   );
 }
 
-export function RssApp() {
+export function RssHeadlineList() {
   const { data, error, loading } = useRemoteJson<RssResponse>("/api/rss");
   return (
-    <AppShell title="News RSS" meta={data?.source ?? "BBC World"}>
+    <>
       {loading ? <StatusLine>Loading headlines…</StatusLine> : null}
       {error ? <StatusLine>{error}</StatusLine> : null}
       {data?.items.length === 0 ? (
@@ -55,9 +64,10 @@ export function RssApp() {
       ) : null}
       {data?.items.length ? (
         <RowList>
-          {data.items.map((item) => (
+          {data.items.map((item, index) => (
             <RowLink
               key={item.link}
+              rank={index + 1}
               href={item.link}
               title={item.title}
               meta={item.source}
@@ -65,26 +75,66 @@ export function RssApp() {
           ))}
         </RowList>
       ) : null}
+    </>
+  );
+}
+
+export function RssApp() {
+  return (
+    <AppShell title="News RSS" meta="BBC World · 5 headlines">
+      <RssHeadlineList />
     </AppShell>
+  );
+}
+
+export function HuggingFaceList({
+  query = "",
+  limit,
+}: {
+  query?: string;
+  limit?: number;
+}) {
+  const url = `/api/huggingface${query ? `?q=${encodeURIComponent(query)}` : ""}`;
+  const { data, error, loading } = useRemoteJson<HfResponse>(url);
+  const models = data?.models.slice(0, limit ?? data.models.length) ?? [];
+
+  return (
+    <>
+      {loading ? <StatusLine>Loading Hub…</StatusLine> : null}
+      {error ? <StatusLine>{error}</StatusLine> : null}
+      {data && data.models.length === 0 ? (
+        <StatusLine>No models match that search.</StatusLine>
+      ) : null}
+      {models.length ? (
+        <RowList>
+          {models.map((model) => (
+            <RowLink
+              key={model.id}
+              href={model.url}
+              title={model.id}
+              meta={`${model.pipeline} · ${model.likes} likes`}
+            />
+          ))}
+        </RowList>
+      ) : null}
+    </>
   );
 }
 
 export function HuggingFaceApp() {
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
-  const url = `/api/huggingface${query ? `?q=${encodeURIComponent(query)}` : ""}`;
-  const { data, error, loading } = useRemoteJson<HfResponse>(url);
 
   return (
     <AppShell title="Hugging Face" meta="Hub browser">
       <form
-        className="mb-4 flex gap-2"
+        className="mb-5 flex gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           setQuery(draft.trim());
         }}
       >
-        <div className="glass-subtle flex h-10 flex-1 items-center rounded-full px-3">
+        <div className="glass-subtle flex h-11 flex-1 items-center rounded-full px-4">
           <span className="mr-2 text-xs text-white/50">hf.co/</span>
           <Input
             value={draft}
@@ -100,23 +150,7 @@ export function HuggingFaceApp() {
           Go
         </button>
       </form>
-      {loading ? <StatusLine>Loading Hub…</StatusLine> : null}
-      {error ? <StatusLine>{error}</StatusLine> : null}
-      {data && data.models.length === 0 ? (
-        <StatusLine>No models match that search.</StatusLine>
-      ) : null}
-      {data?.models.length ? (
-        <RowList>
-          {data.models.map((model) => (
-            <RowLink
-              key={model.id}
-              href={model.url}
-              title={model.id}
-              meta={`${model.pipeline} · ${model.likes} likes`}
-            />
-          ))}
-        </RowList>
-      ) : null}
+      <HuggingFaceList query={query} />
     </AppShell>
   );
 }
