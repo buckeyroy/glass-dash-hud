@@ -1,3 +1,5 @@
+import { BROWSER_BOOKMARKS } from "@/lib/browser";
+
 export type NewsSource = {
   id: string;
   label: string;
@@ -5,19 +7,38 @@ export type NewsSource = {
   feed: string;
 };
 
-export const NEWS_SOURCES: NewsSource[] = [
-  { id: "bbc", label: "BBC", domain: "bbc.co.uk", feed: "https://feeds.bbci.co.uk/news/world/rss.xml" },
-  { id: "nhk", label: "NHK World", domain: "nhk.or.jp", feed: "https://www3.nhk.or.jp/nhkworld/en/news/list.xml" },
-  { id: "aljazeera", label: "Al Jazeera", domain: "aljazeera.com", feed: "https://www.aljazeera.com/xml/rss/all.xml" },
-  { id: "cnn", label: "CNN", domain: "cnn.com", feed: "http://rss.cnn.com/rss/edition.rss" },
-  { id: "npr", label: "NPR", domain: "npr.org", feed: "https://feeds.npr.org/1001/rss.xml" },
-  { id: "skynews", label: "Sky News", domain: "skynews.com", feed: "http://feeds.skynews.com/feeds/rss/home.xml" },
-  { id: "dw", label: "DW", domain: "dw.com", feed: "https://rss.dw.com/rdf/rss-en-all" },
-  { id: "wired", label: "Wired", domain: "wired.com", feed: "https://www.wired.com/feed/rss" },
-  { id: "verge", label: "The Verge", domain: "theverge.com", feed: "https://www.theverge.com/rss/index.xml" },
-  { id: "pcmag", label: "PCMag", domain: "pcmag.com", feed: "https://www.pcmag.com/news.rss" },
-  { id: "pcgamer", label: "PC Gamer", domain: "pcgamer.com", feed: "https://www.pcgamer.com/rss/" },
-  { id: "eastafrican", label: "The East African", domain: "theeastafrican.co.ke", feed: "https://www.theeastafrican.co.ke/rss.xml" },
-];
+type Bookmark = { id: string; label: string; href: string };
+
+const FEED_URLS: Record<string, string> = {
+  bbc: "https://feeds.bbci.co.uk/news/world/rss.xml",
+  nhk: "https://www3.nhk.or.jp/nhkworld/en/news/list.xml",
+  aljazeera: "https://www.aljazeera.com/xml/rss/all.xml",
+  cnn: "http://rss.cnn.com/rss/edition.rss",
+  npr: "https://feeds.npr.org/1001/rss.xml",
+  skynews: "http://feeds.skynews.com/feeds/rss/home.xml",
+  dw: "https://rss.dw.com/rdf/rss-en-all",
+  wired: "https://www.wired.com/feed/rss",
+  verge: "https://www.theverge.com/rss/index.xml",
+  pcmag: "https://www.pcmag.com/news.rss",
+  pcgamer: "https://www.pcgamer.com/rss/",
+  eastafrican: "https://www.theeastafrican.co.ke/rss.xml",
+};
+
+function extractDomain(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+export const NEWS_SOURCES: NewsSource[] = (BROWSER_BOOKMARKS as readonly Bookmark[])
+  .filter((bookmark) => FEED_URLS[bookmark.id])
+  .map((bookmark) => ({
+    id: bookmark.id,
+    label: bookmark.label,
+    domain: extractDomain(bookmark.href) || extractDomain(FEED_URLS[bookmark.id]),
+    feed: FEED_URLS[bookmark.id],
+  }));
 
 export const DEFAULT_ACTIVE_SOURCE_IDS = ["bbc", "cnn", "npr", "aljazeera", "verge"];
