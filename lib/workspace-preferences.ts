@@ -26,6 +26,7 @@ const APP_VIEWS: readonly AppId[] = [
   "whatsapp",
   "rss",
   "hackernews",
+  "tasks",
 ];
 const AI_VIEWS: readonly AiToolId[] = [
   "home",
