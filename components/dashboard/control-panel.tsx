@@ -5,6 +5,7 @@ import {
   Box,
   Cloud,
   LayoutDashboard,
+  ListTodo,
   Mail,
   MessageCircle,
   Newspaper,
@@ -52,6 +53,7 @@ const APP_ICONS: Record<AppId, ComponentType<{ className?: string }>> = {
   whatsapp: MessageCircle,
   rss: Rss,
   hackernews: Newspaper,
+  tasks: ListTodo,
 };
 
 const AI_ICONS: Record<AiToolId, ComponentType<{ className?: string }>> = {
@@ -83,6 +85,7 @@ function appIcon(id: AppId) {
     case "whatsapp":
     case "rss":
     case "hackernews":
+    case "tasks":
       return APP_ICONS[id];
     default:
       return assertNever(id);

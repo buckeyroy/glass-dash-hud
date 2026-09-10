@@ -12,6 +12,7 @@ import {
   HuggingFaceList,
   RssHeadlineList,
 } from "@/components/apps/live-apps";
+import { TasksList } from "@/components/apps/tasks-app";
 import { ExpandingBoard, type BoardCard } from "@/components/apps/expanding-board";
 import type { AiToolId } from "@/lib/ai-tools";
 import { type AppId, type AppMeta } from "@/lib/apps";
@@ -23,6 +24,7 @@ const APP_ACCENTS: Record<Exclude<AppId, "home">, string> = {
   email: "#67e8f9",
   hackernews: "#86efac",
   rss: "#60a5fa",
+  tasks: "#fbbf24",
   gcloud: "#38bdf8",
   dropbox: "#60a5fa",
   whatsapp: "#34d399",
@@ -85,6 +87,8 @@ function appPreview(
           refreshKey={refreshKey}
         />
       );
+    case "tasks":
+      return <TasksList limit={expanded ? undefined : 5} />;
     default:
       return assertNever(id);
   }

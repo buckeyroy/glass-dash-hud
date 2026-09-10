@@ -7,6 +7,7 @@ import {
   Command,
   Globe,
   LayoutDashboard,
+  ListTodo,
   Mail,
   MessageCircle,
   Newspaper,
@@ -48,6 +49,7 @@ const APP_ICONS: Record<AppId, ComponentType<{ className?: string }>> = {
   whatsapp: MessageCircle,
   rss: Rss,
   hackernews: Newspaper,
+  tasks: ListTodo,
 };
 
 const AI_ICONS: Record<AiToolId, ComponentType<{ className?: string }>> = {

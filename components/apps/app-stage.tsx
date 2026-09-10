@@ -9,6 +9,7 @@ import {
   GoogleCloudApp,
   WhatsAppApp,
 } from "@/components/apps/integration-apps";
+import { TasksApp } from "@/components/apps/tasks-app";
 
 export function AppStage({ id }: { id: Exclude<AppId, "home"> }) {
   switch (id) {
@@ -24,6 +25,8 @@ export function AppStage({ id }: { id: Exclude<AppId, "home"> }) {
       return <RssApp />;
     case "hackernews":
       return <HackerNewsApp />;
+    case "tasks":
+      return <TasksApp />;
     default:
       return assertNever(id);
   }

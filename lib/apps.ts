@@ -5,7 +5,8 @@ export type AppId =
   | "dropbox"
   | "whatsapp"
   | "rss"
-  | "hackernews";
+  | "hackernews"
+  | "tasks";
 
 export type AppMeta = {
   id: Exclude<AppId, "home">;
@@ -17,9 +18,10 @@ export const APPS: AppMeta[] = [
   { id: "email", label: "Email", blurb: "Incoming mail" },
   { id: "hackernews", label: "Hacker News", blurb: "Top 5 stories" },
   { id: "rss", label: "News RSS", blurb: "BBC World headlines" },
+  { id: "tasks", label: "Tasks", blurb: "Local to-do list" },
   { id: "gcloud", label: "Google Cloud", blurb: "GCP projects" },
   { id: "dropbox", label: "Dropbox", blurb: "Files in root folder" },
   { id: "whatsapp", label: "WhatsApp", blurb: "Recent chats" },
 ];
 
-export const HOME_LIST_APPS: AppId[] = ["email", "hackernews", "rss"];
+export const HOME_LIST_APPS: AppId[] = ["email", "hackernews", "rss", "tasks"];
