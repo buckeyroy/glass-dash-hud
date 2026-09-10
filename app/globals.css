@@ -137,6 +137,8 @@
   background:
     linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
     url("/desktop-room.jpg") center / cover no-repeat;
+  filter: blur(28px) saturate(0.8);
+  transform: scale(1.08);
 }
 
 .expand-card {
