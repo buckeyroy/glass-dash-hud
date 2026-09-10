@@ -1,6 +1,7 @@
 "use client";
 
-import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { PieChart, Pie, Cell } from "recharts";
+import { SizedChart } from "@/components/charts/sized-chart";
 
 const data = [
   { name: "Completed", value: 72, color: "#22d3ee" },
@@ -9,9 +10,9 @@ const data = [
 
 export function MiniDonut() {
   return (
-    <div className="h-16 w-16">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
+    <SizedChart className="h-16 w-16">
+      {({ width, height }) => (
+        <PieChart width={width} height={height}>
           <Pie
             data={data}
             cx="50%"
@@ -27,7 +28,7 @@ export function MiniDonut() {
             ))}
           </Pie>
         </PieChart>
-      </ResponsiveContainer>
-    </div>
+      )}
+    </SizedChart>
   );
 }

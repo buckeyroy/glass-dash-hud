@@ -1,13 +1,7 @@
 "use client";
 
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { AreaChart, Area, XAxis, YAxis, Tooltip } from "recharts";
+import { SizedChart } from "@/components/charts/sized-chart";
 
 const data = [
   { name: "Mon", value: 240 },
@@ -21,9 +15,14 @@ const data = [
 
 export function ActivityChart() {
   return (
-    <div className="h-[200px] w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -24 }}>
+    <SizedChart className="h-[200px] w-full">
+      {({ width, height }) => (
+        <AreaChart
+          width={width}
+          height={height}
+          data={data}
+          margin={{ top: 8, right: 8, bottom: 0, left: -24 }}
+        >
           <defs>
             <linearGradient id="activityGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#22d3ee" stopOpacity={0.45} />
@@ -72,7 +71,7 @@ export function ActivityChart() {
             activeDot={{ r: 6, fill: "#fff" }}
           />
         </AreaChart>
-      </ResponsiveContainer>
-    </div>
+      )}
+    </SizedChart>
   );
 }

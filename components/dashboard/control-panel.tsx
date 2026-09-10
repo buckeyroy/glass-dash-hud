@@ -229,8 +229,11 @@ export function ControlPanel() {
               ) : null}
 
               {workspace.floating.length > 0 ? (
-                <div className="pointer-events-none absolute inset-x-4 bottom-4 top-24 hidden md:block">
-                  <div className="pointer-events-auto ml-auto flex max-w-md flex-col gap-3">
+                <div className="mt-4 space-y-3 md:pointer-events-none md:absolute md:inset-x-4 md:bottom-4 md:top-24 md:mt-0">
+                  <p className="text-xs uppercase tracking-wide text-white/55 md:hidden">
+                    Detached
+                  </p>
+                  <div className="space-y-3 md:pointer-events-auto md:ml-auto md:flex md:max-w-md md:flex-col">
                     {workspace.floating.map((widget) => (
                       <WidgetFrame
                         key={widget.id}
@@ -243,25 +246,6 @@ export function ControlPanel() {
                       />
                     ))}
                   </div>
-                </div>
-              ) : null}
-
-              {workspace.floating.length > 0 ? (
-                <div className="mt-4 space-y-3 md:hidden">
-                  <p className="text-xs uppercase tracking-wide text-white/55">
-                    Detached
-                  </p>
-                  {workspace.floating.map((widget) => (
-                    <WidgetFrame
-                      key={`m-${widget.id}`}
-                      widget={widget}
-                      metrics={metrics}
-                      floating
-                      onPin={() => workspace.togglePin(widget.id)}
-                      onCollapse={() => workspace.toggleCollapse(widget.id)}
-                      onRemove={() => workspace.removeWidget(widget.id)}
-                    />
-                  ))}
                 </div>
               ) : null}
             </section>
