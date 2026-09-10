@@ -6,7 +6,7 @@ import {
   EmailInboxList,
   GoogleCloudList,
   WhatsAppList,
-} from "@/components/apps/mock-apps";
+} from "@/components/apps/integration-apps";
 import {
   HackerNewsList,
   HuggingFaceList,
@@ -43,7 +43,12 @@ function appPreview(
 ) {
   switch (id) {
     case "email":
-      return <EmailInboxList limit={expanded ? undefined : 3} />;
+      return (
+        <EmailInboxList
+          limit={expanded ? undefined : 3}
+          refreshKey={refreshKey}
+        />
+      );
     case "hackernews":
       return (
         <HackerNewsList
@@ -59,11 +64,26 @@ function appPreview(
         />
       );
     case "gcloud":
-      return <GoogleCloudList />;
+      return (
+        <GoogleCloudList
+          limit={expanded ? undefined : 3}
+          refreshKey={refreshKey}
+        />
+      );
     case "dropbox":
-      return <DropboxList />;
+      return (
+        <DropboxList
+          limit={expanded ? undefined : 3}
+          refreshKey={refreshKey}
+        />
+      );
     case "whatsapp":
-      return <WhatsAppList />;
+      return (
+        <WhatsAppList
+          limit={expanded ? undefined : 3}
+          refreshKey={refreshKey}
+        />
+      );
     default:
       return assertNever(id);
   }

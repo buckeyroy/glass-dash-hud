@@ -12,10 +12,12 @@ Each widget exposes a quiet online status and manual refresh action. Opening one
 
 ## Apps panel
 
-- **Incoming mail** — mock inbox with sender, subject, preview, and unread marks
+- **Incoming mail** — IMAP inbox (`/api/email`)
 - **Hacker News** — live top 5 story headlines (`/api/hacker-news`)
 - **News RSS** — BBC World, 5 headlines (`/api/rss`)
-- **Google Cloud, Dropbox, WhatsApp** — placeholders until you add credentials
+- **Google Cloud** — project listing via service account (`/api/gcloud`)
+- **Dropbox** — root folder listing via access token (`/api/dropbox`)
+- **WhatsApp** — placeholder until you add a Meta business token (`/api/whatsapp`)
 
 ## AI tools panel
 
@@ -34,6 +36,17 @@ Hugging Face lives here, not on Apps:
 - Quick scopes: Web, Wikipedia, Hacker News, Hugging Face
 - Search results via `/api/web-search` (DuckDuckGo HTML)
 - Bookmarks in the rail; pages that block iframes open in a new tab
+
+## Connecting services
+
+Add these environment variables in **Cursor Dashboard → Cloud Agents → Secrets** to enable live data:
+
+| Service | Variables | Notes |
+|---------|-----------|-------|
+| Email | `EMAIL_IMAP_HOST`, `EMAIL_IMAP_PORT` (default `993`), `EMAIL_IMAP_USER`, `EMAIL_IMAP_PASS`, `EMAIL_IMAP_TLS` (default `true`) | Use an app password for Gmail/Outlook. |
+| Dropbox | `DROPBOX_ACCESS_TOKEN` | Generate at [Dropbox App Console](https://www.dropbox.com/developers/apps). |
+| Google Cloud | `GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON` | Full service-account JSON with `roles/resourcemanager.projectViewer`. |
+| WhatsApp | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN` | Requires Meta Business setup; not yet implemented. |
 
 ## Run
 

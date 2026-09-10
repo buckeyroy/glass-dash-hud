@@ -8,7 +8,7 @@ import {
   EmailApp,
   GoogleCloudApp,
   WhatsAppApp,
-} from "@/components/apps/mock-apps";
+} from "@/components/apps/integration-apps";
 
 export function AppStage({ id }: { id: Exclude<AppId, "home"> }) {
   switch (id) {
