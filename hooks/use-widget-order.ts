@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 export type WidgetOrder = {
   pinned: string[];
   unpinned: string[];
 };
+
 
 function normalizeOrder(
   saved: Partial<WidgetOrder>,
@@ -68,44 +69,52 @@ class OrderStore {
 
 const store = new OrderStore();
 
-function getSnapshot(key: string, allIds: string[], defaultPinned: string[]) {
-  return () => readOrder(key, allIds, defaultPinned);
-}
-
-function getServerSnapshot(allIds: string[], defaultPinned: string[]) {
-  return () => ({
-    pinned: defaultPinned,
-    unpinned: allIds.filter((id) => !defaultPinned.includes(id)),
-  });
-}
-
 export function useWidgetOrder(
   key: string,
   allIds: string[],
   defaultPinned: string[]
 ) {
+  const params = useMemo(
+    () => ({ key, allIds, defaultPinned }),
+    [key, allIds, defaultPinned]
+  );
+
   const subscribe = useCallback(
     (listener: () => void) => store.subscribe(listener),
     []
   );
+
+  const getSnapshot = useCallback(
+    () => readOrder(params.key, params.allIds, params.defaultPinned),
+    [params]
+  );
+
+  const getServerSnapshot = useMemo(
+    () => ({
+      pinned: params.defaultPinned,
+      unpinned: params.allIds.filter((id) => !params.defaultPinned.includes(id)),
+    }),
+    [params]
+  );
+
   const order = useSyncExternalStore(
     subscribe,
-    getSnapshot(key, allIds, defaultPinned),
-    getServerSnapshot(allIds, defaultPinned)
+    getSnapshot,
+    () => getServerSnapshot
   );
 
   const update = useCallback(
     (next: WidgetOrder) => {
-      const normalized = normalizeOrder(next, allIds, defaultPinned);
-      writeOrder(key, normalized);
+      const normalized = normalizeOrder(next, params.allIds, params.defaultPinned);
+      writeOrder(params.key, normalized);
       store.notify();
     },
-    [allIds, defaultPinned, key]
+    [params]
   );
 
   const reorderPinned = useCallback(
     (activeId: string, beforeId: string | null) => {
-      const current = readOrder(key, allIds, defaultPinned);
+      const current = readOrder(params.key, params.allIds, params.defaultPinned);
       if (!current.pinned.includes(activeId)) {
         // Pinning from unpinned.
         const unpinned = current.unpinned.filter((id) => id !== activeId);
@@ -136,12 +145,12 @@ export function useWidgetOrder(
             ];
       update({ ...current, pinned: nextPinned });
     },
-    [allIds, defaultPinned, key, update]
+    [params, update]
   );
 
   const unpin = useCallback(
     (activeId: string) => {
-      const current = readOrder(key, allIds, defaultPinned);
+      const current = readOrder(params.key, params.allIds, params.defaultPinned);
       if (!current.pinned.includes(activeId)) return;
       const pinned = current.pinned.filter((id) => id !== activeId);
       const unpinned = [
@@ -150,7 +159,7 @@ export function useWidgetOrder(
       ];
       update({ pinned, unpinned });
     },
-    [allIds, defaultPinned, key, update]
+    [params, update]
   );
 
   return { order, reorderPinned, unpin, update };
