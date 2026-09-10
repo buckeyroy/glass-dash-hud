@@ -33,6 +33,8 @@ import {
   CommandPalette,
   type CommandAction,
 } from "@/components/command-palette";
+import { useWidgetCounts } from "@/components/widget-counts";
+import { Badge } from "@/components/ui/badge";
 import {
   BROWSER_BOOKMARKS,
   panelLabel,
@@ -121,6 +123,7 @@ export function ControlPanel() {
   const [browserTarget, setBrowserTarget] = useState<BrowserTarget | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
+  const { counts } = useWidgetCounts();
   const {
     preferences: { panel, appView, aiView, sidebarCollapsed },
     update: updateWorkspace,
@@ -296,6 +299,7 @@ export function ControlPanel() {
                   aiView,
                   browserTarget
                 );
+                const count = counts[item.id];
                 return (
                   <button
                     key={`${panel}-${item.id}`}
@@ -308,7 +312,7 @@ export function ControlPanel() {
                     }
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
-                    className={`flex w-full items-center rounded-xl py-2.5 text-left text-sm transition ${
+                    className={`relative flex w-full items-center rounded-xl py-2.5 text-left text-sm transition ${
                       sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
                     } ${
                       active
@@ -319,11 +323,29 @@ export function ControlPanel() {
                     <Icon className="h-4 w-4" />
                     <span
                       className={
-                        sidebarCollapsed ? "sr-only" : "truncate"
+                        sidebarCollapsed ? "sr-only" : "truncate flex-1"
                       }
                     >
                       {item.label}
                     </span>
+                    {!sidebarCollapsed && count ? (
+                      <Badge
+                        variant="secondary"
+                        className={`ml-auto shrink-0 ${
+                          active
+                            ? "bg-emerald-950/15 text-emerald-950"
+                            : "bg-emerald-400/15 text-emerald-200"
+                        }`}
+                      >
+                        {count > 99 ? "99+" : count}
+                      </Badge>
+                    ) : null}
+                    {sidebarCollapsed && count ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-1 top-1 h-2 w-2 rounded-full bg-emerald-400"
+                      />
+                    ) : null}
                   </button>
                 );
               })}
@@ -404,6 +426,7 @@ export function ControlPanel() {
                   aiView,
                   browserTarget
                 );
+                const count = counts[item.id];
                 return (
                   <button
                     key={`m-${panel}-${item.id}`}
@@ -418,7 +441,7 @@ export function ControlPanel() {
                         () => setBrowserTarget(null)
                       )
                     }
-                    className={`flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
+                    className={`relative flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
                       active
                         ? "bg-emerald-400 text-emerald-950"
                         : "glass-subtle text-white/80"
@@ -426,6 +449,17 @@ export function ControlPanel() {
                   >
                     <Icon className="h-4 w-4" />
                     {item.label}
+                    {count ? (
+                      <span
+                        className={`ml-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
+                          active
+                            ? "bg-emerald-950/15 text-emerald-950"
+                            : "bg-emerald-400/15 text-emerald-200"
+                        }`}
+                      >
+                        {count > 99 ? "99+" : count}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}

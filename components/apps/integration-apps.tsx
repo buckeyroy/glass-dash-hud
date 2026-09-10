@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRemoteJson } from "@/hooks/use-remote-json";
 import {
   AppShell,
@@ -12,6 +13,7 @@ import type { EmailMessage } from "@/app/api/email/route";
 import type { DropboxFile } from "@/app/api/dropbox/route";
 import type { GcpProject } from "@/app/api/gcloud/route";
 import type { ConnectionStatus } from "@/lib/integrations";
+import { reportWidgetCount } from "@/components/widget-counts";
 
 function ConnectionStatusLine({
   status,
@@ -51,6 +53,10 @@ export function EmailInboxList({
     status: ConnectionStatus;
   }>("/api/email", refreshKey);
   const messages = data?.messages.slice(0, limit ?? data.messages.length) ?? [];
+  const unread = messages.filter((m) => m.unread).length;
+  useEffect(() => {
+    reportWidgetCount("email", unread);
+  }, [unread]);
 
   return (
     <>
@@ -116,6 +122,9 @@ export function DropboxList({
     status: ConnectionStatus;
   }>("/api/dropbox", refreshKey);
   const files = data?.files.slice(0, limit ?? data.files.length) ?? [];
+  useEffect(() => {
+    reportWidgetCount("dropbox", files.length);
+  }, [files.length]);
 
   return (
     <>
@@ -171,6 +180,9 @@ export function GoogleCloudList({
     status: ConnectionStatus;
   }>("/api/gcloud", refreshKey);
   const projects = data?.projects.slice(0, limit ?? data.projects.length) ?? [];
+  useEffect(() => {
+    reportWidgetCount("gcloud", projects.length);
+  }, [projects.length]);
 
   return (
     <>
@@ -219,6 +231,9 @@ export function WhatsAppList({
     status: ConnectionStatus;
   }>("/api/whatsapp", refreshKey);
   const chats = data?.chats.slice(0, limit ?? data.chats.length) ?? [];
+  useEffect(() => {
+    reportWidgetCount("whatsapp", chats.length);
+  }, [chats.length]);
 
   return (
     <>

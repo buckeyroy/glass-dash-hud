@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useRemoteJson } from "@/hooks/use-remote-json";
 import { AppShell, RowLink, RowList, StatusLine } from "@/components/apps/shared";
+import { reportWidgetCount } from "@/components/widget-counts";
 
 type HnResponse = {
   stories: { id: number; title: string; url: string; score: number; by: string }[];
@@ -31,6 +32,10 @@ export function HackerNewsList({
     refreshKey
   );
   const stories = data?.stories.slice(0, limit ?? data.stories.length) ?? [];
+  useEffect(() => {
+    reportWidgetCount("hackernews", stories.length);
+  }, [stories.length]);
+
   return (
     <>
       {loading ? <StatusLine>Loading top stories…</StatusLine> : null}
@@ -75,6 +80,10 @@ export function RssHeadlineList({
     refreshKey
   );
   const items = data?.items.slice(0, limit ?? data.items.length) ?? [];
+  useEffect(() => {
+    reportWidgetCount("rss", items.length);
+  }, [items.length]);
+
   return (
     <>
       {loading ? <StatusLine>Loading headlines…</StatusLine> : null}
@@ -119,6 +128,9 @@ export function HuggingFaceList({
   const url = `/api/huggingface${query ? `?q=${encodeURIComponent(query)}` : ""}`;
   const { data, error, loading } = useRemoteJson<HfResponse>(url, refreshKey);
   const models = data?.models.slice(0, limit ?? data.models.length) ?? [];
+  useEffect(() => {
+    reportWidgetCount("huggingface", models.length);
+  }, [models.length]);
 
   return (
     <>

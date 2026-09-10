@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { GripVertical, Pin, PinOff, RefreshCw, WifiOff } from "lucide-react";
 import { useOnlineStatus } from "@/hooks/use-online-status";
+
+const AUTO_REFRESH_MS = 5 * 60 * 1000;
 
 export type WidgetMode = "preview" | "expanded";
 
@@ -47,6 +55,16 @@ export function ExpandingBoard({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onFocus]);
+
+  const pinnedRef = useRef(pinnedIds);
+  pinnedRef.current = pinnedIds;
+  useEffect(() => {
+    if (focus) return;
+    const interval = setInterval(() => {
+      pinnedRef.current.forEach((id) => refreshWidget(id));
+    }, AUTO_REFRESH_MS);
+    return () => clearInterval(interval);
+  }, [focus]);
 
   const byId = new Map(cards.map((card) => [card.id, card]));
   const primary = pinnedIds.map((id) => byId.get(id)).filter(Boolean) as BoardCard[];
