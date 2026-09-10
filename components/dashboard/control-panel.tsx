@@ -17,6 +17,7 @@ import {
   AppWindow,
   Wrench,
   Bot,
+  Globe,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -25,6 +26,15 @@ import { AI_TOOLS, type AiToolId, type PanelId } from "@/lib/ai-tools";
 import { AppStage } from "@/components/apps/app-stage";
 import { AiHome, AppsHome } from "@/components/apps/home-lists";
 import { AiStage } from "@/components/ai/ai-stage";
+import { AddressBar } from "@/components/browser/address-bar";
+import { BrowserPanel } from "@/components/browser/browser-panel";
+import {
+  BROWSER_BOOKMARKS,
+  panelLabel,
+  resolveAddress,
+  type BrowserTarget,
+  type QuickSearchId,
+} from "@/lib/browser";
 import { assertNever } from "@/lib/types";
 
 const APP_ICONS: Record<AppId, ComponentType<{ className?: string }>> = {
@@ -84,11 +94,40 @@ function aiIcon(id: AiToolId) {
   }
 }
 
+function nextPanel(panel: PanelId): PanelId {
+  switch (panel) {
+    case "apps":
+      return "ai";
+    case "ai":
+      return "browser";
+    case "browser":
+      return "apps";
+    default:
+      return assertNever(panel);
+  }
+}
+
+function panelMark(panel: PanelId) {
+  switch (panel) {
+    case "apps":
+      return "A";
+    case "ai":
+      return <Cpu className="h-4 w-4" />;
+    case "browser":
+      return <Globe className="h-4 w-4" />;
+    default:
+      return assertNever(panel);
+  }
+}
+
 export function ControlPanel() {
   const [panel, setPanel] = useState<PanelId>("apps");
   const [appView, setAppView] = useState<AppId>("home");
   const [aiView, setAiView] = useState<AiToolId>("home");
   const [query, setQuery] = useState("");
+  const [address, setAddress] = useState("");
+  const [quick, setQuick] = useState<QuickSearchId>("web");
+  const [browserTarget, setBrowserTarget] = useState<BrowserTarget | null>(null);
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "short",
@@ -118,14 +157,42 @@ export function ControlPanel() {
   function openPanel(next: PanelId) {
     setPanel(next);
     setQuery("");
-    if (next === "apps") setAppView("home");
-    if (next === "ai") setAiView("home");
+    switch (next) {
+      case "apps":
+        setAppView("home");
+        return;
+      case "ai":
+        setAiView("home");
+        return;
+      case "browser":
+        return;
+      default:
+        return assertNever(next);
+    }
+  }
+
+  function runAddress(nextQuick: QuickSearchId = quick) {
+    const target = resolveAddress(address, nextQuick);
+    if (!target) return;
+    setBrowserTarget(target);
+    setPanel("browser");
+  }
+
+  function visitUrl(href: string) {
+    const target = resolveAddress(href, "web");
+    if (!target) return;
+    setAddress(href);
+    setQuick("web");
+    setBrowserTarget(target);
+    setPanel("browser");
   }
 
   const sidebar =
     panel === "apps"
       ? [{ id: "home" as const, label: "Home" }, ...APPS]
-      : [{ id: "home" as const, label: "Home" }, ...AI_TOOLS];
+      : panel === "ai"
+        ? [{ id: "home" as const, label: "Home" }, ...AI_TOOLS]
+        : [{ id: "home" as const, label: "Start" }, ...BROWSER_BOOKMARKS];
 
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden px-3 py-6 sm:px-8">
@@ -140,30 +207,31 @@ export function ControlPanel() {
           <div className="flex flex-col items-center gap-4">
             <button
               type="button"
-              onClick={() => openPanel(panel === "apps" ? "ai" : "apps")}
+              onClick={() => openPanel(nextPanel(panel))}
               className="flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-400 text-sm font-bold text-slate-950"
               aria-label="Switch panel"
             >
-              {panel === "apps" ? "A" : <Cpu className="h-4 w-4" />}
+              {panelMark(panel)}
             </button>
             <nav className="flex flex-col gap-2">
               {sidebar.map((item) => {
-                const Icon =
-                  panel === "apps"
-                    ? appIcon(item.id as AppId)
-                    : aiIcon(item.id as AiToolId);
-                const active =
-                  panel === "apps"
-                    ? appView === item.id
-                    : aiView === item.id;
+                const Icon = sidebarIcon(panel, item.id);
+                const active = isSidebarActive(
+                  panel,
+                  item.id,
+                  appView,
+                  aiView,
+                  browserTarget
+                );
                 return (
                   <button
                     key={`${panel}-${item.id}`}
                     type="button"
-                    onClick={() => {
-                      if (panel === "apps") setAppView(item.id as AppId);
-                      else setAiView(item.id as AiToolId);
-                    }}
+                    onClick={() =>
+                      onSidebarClick(panel, item, setAppView, setAiView, visitUrl, () =>
+                        setBrowserTarget(null)
+                      )
+                    }
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
                     className={`flex h-10 w-10 items-center justify-center rounded-2xl transition ${
@@ -192,7 +260,7 @@ export function ControlPanel() {
                 {greeting()}, Alex
               </h1>
               <p className="mt-1 text-sm text-white/70">
-                {today} · {panel === "apps" ? "Apps panel" : "AI tools panel"}
+                {today} · {panelLabel(panel)}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -219,16 +287,29 @@ export function ControlPanel() {
                 >
                   AI
                 </button>
+                <button
+                  type="button"
+                  onClick={() => openPanel("browser")}
+                  className={`rounded-full px-3 py-1.5 text-sm ${
+                    panel === "browser"
+                      ? "bg-orange-400 text-slate-950"
+                      : "text-white/70 hover:text-white"
+                  }`}
+                >
+                  Browser
+                </button>
               </div>
-              <div className="glass-subtle flex h-10 w-[180px] items-center gap-2 rounded-full px-3">
-                <Search className="h-4 w-4 text-white/70" />
-                <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder={panel === "apps" ? "Search apps" : "Search tools"}
-                  className="h-full border-0 bg-transparent p-0 text-sm text-white placeholder:text-white/55 focus-visible:ring-0"
-                />
-              </div>
+              {panel === "browser" ? null : (
+                <div className="glass-subtle flex h-10 w-[160px] items-center gap-2 rounded-full px-3">
+                  <Search className="h-4 w-4 text-white/70" />
+                  <Input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={panel === "apps" ? "Filter apps" : "Filter tools"}
+                    className="h-full border-0 bg-transparent p-0 text-sm text-white placeholder:text-white/55 focus-visible:ring-0"
+                  />
+                </div>
+              )}
               <button
                 type="button"
                 aria-label="Notifications"
@@ -239,22 +320,41 @@ export function ControlPanel() {
             </div>
           </header>
 
+          <AddressBar
+            value={address}
+            quick={quick}
+            onValue={setAddress}
+            onQuick={(id) => {
+              setQuick(id);
+              if (address.trim()) runAddress(id);
+            }}
+            onSubmit={() => runAddress()}
+          />
+
           <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
             {sidebar.map((item) => {
-              const Icon =
-                panel === "apps"
-                  ? appIcon(item.id as AppId)
-                  : aiIcon(item.id as AiToolId);
-              const active =
-                panel === "apps" ? appView === item.id : aiView === item.id;
+              const Icon = sidebarIcon(panel, item.id);
+              const active = isSidebarActive(
+                panel,
+                item.id,
+                appView,
+                aiView,
+                browserTarget
+              );
               return (
                 <button
                   key={`m-${panel}-${item.id}`}
                   type="button"
-                  onClick={() => {
-                    if (panel === "apps") setAppView(item.id as AppId);
-                    else setAiView(item.id as AiToolId);
-                  }}
+                  onClick={() =>
+                    onSidebarClick(
+                      panel,
+                      item,
+                      setAppView,
+                      setAiView,
+                      visitUrl,
+                      () => setBrowserTarget(null)
+                    )
+                  }
                   className={`flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
                     active
                       ? "bg-orange-400 text-slate-950"
@@ -268,33 +368,150 @@ export function ControlPanel() {
             })}
           </nav>
 
-          <div key={panel} className="board-slide mt-8 flex min-h-0 flex-1 flex-col">
-            {panel === "apps" ? (
-              appView === "home" ? (
-                <AppsHome tiles={appTiles} query={query} />
-              ) : (
-                <div className="glass flex min-h-0 flex-1 flex-col rounded-[28px] p-6 sm:p-8">
-                  <AppStage id={appView} />
-                </div>
-              )
-            ) : aiView === "home" ? (
-              <AiHome
-                items={aiTiles.map((tool) => ({
-                  id: tool.id,
-                  label: tool.label,
-                  blurb: tool.blurb,
-                }))}
-                empty="No tools match that search."
-              />
-            ) : (
-              <div className="glass flex min-h-0 flex-1 flex-col rounded-[28px] p-6 sm:p-8">
-                <AiStage id={aiView} />
-              </div>
-            )}
+          <div key={panel} className="board-slide mt-5 flex min-h-0 flex-1 flex-col">
+            {renderPanelBody({
+              panel,
+              appView,
+              aiView,
+              appTiles,
+              aiTiles,
+              query,
+              browserTarget,
+              onVisit: visitUrl,
+            })}
           </div>
         </main>
       </div>
     </div>
   );
+}
+
+function browserIcon(id: string) {
+  switch (id) {
+    case "home":
+      return LayoutDashboard;
+    case "ddg":
+      return Search;
+    case "hn":
+      return Newspaper;
+    case "wiki":
+      return Globe;
+    case "hf":
+      return Sparkles;
+    default:
+      return Globe;
+  }
+}
+
+function sidebarIcon(panel: PanelId, id: string) {
+  switch (panel) {
+    case "apps":
+      return appIcon(id as AppId);
+    case "ai":
+      return aiIcon(id as AiToolId);
+    case "browser":
+      return browserIcon(id);
+    default:
+      return assertNever(panel);
+  }
+}
+
+function isSidebarActive(
+  panel: PanelId,
+  id: string,
+  appView: AppId,
+  aiView: AiToolId,
+  browserTarget: BrowserTarget | null
+) {
+  switch (panel) {
+    case "apps":
+      return appView === id;
+    case "ai":
+      return aiView === id;
+    case "browser": {
+      if (id === "home") return browserTarget === null;
+      const mark = BROWSER_BOOKMARKS.find((item) => item.id === id);
+      return Boolean(mark && browserTarget?.href === mark.href);
+    }
+    default:
+      return assertNever(panel);
+  }
+}
+
+function onSidebarClick(
+  panel: PanelId,
+  item: { id: string; href?: string },
+  setAppView: (id: AppId) => void,
+  setAiView: (id: AiToolId) => void,
+  visitUrl: (href: string) => void,
+  clearBrowser: () => void
+) {
+  switch (panel) {
+    case "apps":
+      setAppView(item.id as AppId);
+      return;
+    case "ai":
+      setAiView(item.id as AiToolId);
+      return;
+    case "browser":
+      if (item.id === "home" || !item.href) {
+        clearBrowser();
+        return;
+      }
+      visitUrl(item.href);
+      return;
+    default:
+      return assertNever(panel);
+  }
+}
+
+function renderPanelBody({
+  panel,
+  appView,
+  aiView,
+  appTiles,
+  aiTiles,
+  query,
+  browserTarget,
+  onVisit,
+}: {
+  panel: PanelId;
+  appView: AppId;
+  aiView: AiToolId;
+  appTiles: typeof APPS;
+  aiTiles: typeof AI_TOOLS;
+  query: string;
+  browserTarget: BrowserTarget | null;
+  onVisit: (href: string) => void;
+}) {
+  switch (panel) {
+    case "apps":
+      return appView === "home" ? (
+        <AppsHome tiles={appTiles} query={query} />
+      ) : (
+        <div className="glass flex min-h-0 flex-1 flex-col rounded-[28px] p-6 sm:p-8">
+          <AppStage id={appView} />
+        </div>
+      );
+    case "ai":
+      return aiView === "home" ? (
+        <AiHome
+          items={aiTiles.map((tool) => ({
+            id: tool.id,
+            label: tool.label,
+            blurb: tool.blurb,
+          }))}
+          empty="No tools match that search."
+        />
+      ) : (
+        <div className="glass flex min-h-0 flex-1 flex-col rounded-[28px] p-6 sm:p-8">
+          <AiStage id={aiView} />
+        </div>
+      );
+    case "browser":
+      return <BrowserPanel target={browserTarget} onVisit={onVisit} />;
+    default:
+      return assertNever(panel);
+  }
 }
 

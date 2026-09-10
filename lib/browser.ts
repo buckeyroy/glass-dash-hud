@@ -1,0 +1,70 @@
+import { assertNever } from "@/lib/types";
+
+export type BrowserTarget = {
+  kind: "url" | "search";
+  href: string;
+  display: string;
+  query: string;
+};
+
+const QUICK_SEARCHES = [
+  { id: "web", label: "Web", prefix: "" },
+  { id: "wiki", label: "Wikipedia", prefix: "site:wikipedia.org " },
+  { id: "hn", label: "Hacker News", prefix: "site:news.ycombinator.com " },
+  { id: "hf", label: "Hugging Face", prefix: "site:huggingface.co " },
+] as const;
+
+export type QuickSearchId = (typeof QUICK_SEARCHES)[number]["id"];
+
+export const QUICK_SEARCHES_LIST: {
+  id: QuickSearchId;
+  label: string;
+}[] = QUICK_SEARCHES.map((item) => ({ id: item.id, label: item.label }));
+
+export const BROWSER_BOOKMARKS = [
+  { id: "ddg", label: "DuckDuckGo", href: "https://duckduckgo.com" },
+  { id: "hn", label: "Hacker News", href: "https://news.ycombinator.com" },
+  { id: "wiki", label: "Wikipedia", href: "https://wikipedia.org" },
+  { id: "hf", label: "Hugging Face", href: "https://huggingface.co" },
+] as const;
+
+function looksLikeUrl(value: string) {
+  if (/^https?:\/\//i.test(value)) return true;
+  if (/\s/.test(value)) return false;
+  return /^[\w-]+(\.[\w-]+)+(:\d+)?(\/.*)?$/i.test(value);
+}
+
+export function resolveAddress(
+  raw: string,
+  quick: QuickSearchId = "web"
+): BrowserTarget | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  if (looksLikeUrl(trimmed) && quick === "web") {
+    const href = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    return { kind: "url", href, display: href, query: trimmed };
+  }
+
+  const entry = QUICK_SEARCHES.find((item) => item.id === quick);
+  const q = `${entry?.prefix ?? ""}${trimmed}`.trim();
+  return {
+    kind: "search",
+    href: `https://duckduckgo.com/?q=${encodeURIComponent(q)}`,
+    display: q,
+    query: q,
+  };
+}
+
+export function panelLabel(panel: "apps" | "ai" | "browser") {
+  switch (panel) {
+    case "apps":
+      return "Apps panel";
+    case "ai":
+      return "AI tools panel";
+    case "browser":
+      return "Browser panel";
+    default:
+      return assertNever(panel);
+  }
+}

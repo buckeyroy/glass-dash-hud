@@ -1,6 +1,8 @@
 # Apex — Modular Control Panel
 
-A glassmorphic React control surface with two quiet panels: **Apps** and **AI**. Home is a featured-card grid. Click a card and it enlarges while the others slip back and fold behind.
+A glassmorphic React control surface with **Apps**, **AI**, and **Browser** panels. Home is a featured-card grid. Click a card and it enlarges while the others slip back and fold behind.
+
+An address bar sits across the top for quick web searches or a URL. Search results land in the Browser panel.
 
 ## Apps panel
 
@@ -19,6 +21,13 @@ Hugging Face lives here, not on Apps:
 - **Spaces** — search and open Spaces
 - **Tools** — MCP / tool Spaces
 - **Web TTS** — browser speech plus Hub voices
+
+## Browser panel
+
+- Address bar on every panel: search the web or type a URL
+- Quick scopes: Web, Wikipedia, Hacker News, Hugging Face
+- Search results via `/api/web-search` (DuckDuckGo HTML)
+- Bookmarks in the rail; pages that block iframes open in a new tab
 
 ## Run
 
