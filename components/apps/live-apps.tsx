@@ -19,8 +19,17 @@ type HfResponse = {
   models: { id: string; likes: number; pipeline: string; url: string }[];
 };
 
-export function HackerNewsList({ limit }: { limit?: number }) {
-  const { data, error, loading } = useRemoteJson<HnResponse>("/api/hacker-news");
+export function HackerNewsList({
+  limit,
+  refreshKey = 0,
+}: {
+  limit?: number;
+  refreshKey?: number;
+}) {
+  const { data, error, loading } = useRemoteJson<HnResponse>(
+    "/api/hacker-news",
+    refreshKey
+  );
   const stories = data?.stories.slice(0, limit ?? data.stories.length) ?? [];
   return (
     <>
@@ -54,8 +63,17 @@ export function HackerNewsApp() {
   );
 }
 
-export function RssHeadlineList({ limit }: { limit?: number }) {
-  const { data, error, loading } = useRemoteJson<RssResponse>("/api/rss");
+export function RssHeadlineList({
+  limit,
+  refreshKey = 0,
+}: {
+  limit?: number;
+  refreshKey?: number;
+}) {
+  const { data, error, loading } = useRemoteJson<RssResponse>(
+    "/api/rss",
+    refreshKey
+  );
   const items = data?.items.slice(0, limit ?? data.items.length) ?? [];
   return (
     <>
@@ -92,12 +110,14 @@ export function RssApp() {
 export function HuggingFaceList({
   query = "",
   limit,
+  refreshKey = 0,
 }: {
   query?: string;
   limit?: number;
+  refreshKey?: number;
 }) {
   const url = `/api/huggingface${query ? `?q=${encodeURIComponent(query)}` : ""}`;
-  const { data, error, loading } = useRemoteJson<HfResponse>(url);
+  const { data, error, loading } = useRemoteJson<HfResponse>(url, refreshKey);
   const models = data?.models.slice(0, limit ?? data.models.length) ?? [];
 
   return (

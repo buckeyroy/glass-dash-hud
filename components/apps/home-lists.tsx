@@ -36,14 +36,28 @@ const AI_ACCENTS: Record<Exclude<AiToolId, "home">, string> = {
   tts: "#4ade80",
 };
 
-function appPreview(id: Exclude<AppId, "home">, expanded: boolean) {
+function appPreview(
+  id: Exclude<AppId, "home">,
+  expanded: boolean,
+  refreshKey: number
+) {
   switch (id) {
     case "email":
       return <EmailInboxList limit={expanded ? undefined : 3} />;
     case "hackernews":
-      return <HackerNewsList limit={expanded ? undefined : 3} />;
+      return (
+        <HackerNewsList
+          limit={expanded ? undefined : 3}
+          refreshKey={refreshKey}
+        />
+      );
     case "rss":
-      return <RssHeadlineList limit={expanded ? undefined : 3} />;
+      return (
+        <RssHeadlineList
+          limit={expanded ? undefined : 3}
+          refreshKey={refreshKey}
+        />
+      );
     case "gcloud":
       return <GoogleCloudList />;
     case "dropbox":
@@ -69,9 +83,10 @@ export function AppsHome({
       title: app.label,
       kicker: app.blurb,
       accent: APP_ACCENTS[app.id],
-      children: appPreview(app.id, focus === app.id),
+      render: (mode, refreshKey) =>
+        appPreview(app.id, mode === "expanded", refreshKey),
     }));
-  }, [focus, tiles]);
+  }, [tiles]);
 
   return (
     <ExpandingBoard
@@ -101,16 +116,16 @@ export function AiHome({
     return <p className="text-sm text-white/70">{empty}</p>;
   }
 
-  const cards = items.map((tool) => ({
+  const cards: BoardCard[] = items.map((tool) => ({
     id: tool.id,
     title: tool.label,
     kicker: tool.blurb,
     accent: AI_ACCENTS[tool.id],
-    children:
-      focus === tool.id ? (
-        <AiStage id={tool.id} />
+    render: (mode, refreshKey) =>
+      mode === "expanded" ? (
+        <AiStage key={refreshKey} id={tool.id} />
       ) : tool.id === "huggingface" ? (
-        <HuggingFaceList limit={3} />
+        <HuggingFaceList limit={3} refreshKey={refreshKey} />
       ) : (
         <p className="text-sm leading-6 text-white/70">{tool.blurb}</p>
       ),

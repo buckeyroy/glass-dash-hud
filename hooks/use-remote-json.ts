@@ -8,7 +8,7 @@ type RemoteState<T> = {
   error: string | null;
 };
 
-export function useRemoteJson<T>(url: string | null) {
+export function useRemoteJson<T>(url: string | null, refreshKey = 0) {
   const [state, setState] = useState<RemoteState<T>>({
     url: null,
     data: null,
@@ -18,8 +18,9 @@ export function useRemoteJson<T>(url: string | null) {
   useEffect(() => {
     if (!url) return;
     let cancelled = false;
+    const controller = new AbortController();
 
-    fetch(url)
+    fetch(url, { signal: controller.signal })
       .then(async (res) => {
         const body = (await res.json()) as T & { error?: string };
         if (!res.ok) {
@@ -30,6 +31,7 @@ export function useRemoteJson<T>(url: string | null) {
         }
       })
       .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         if (!cancelled) {
           setState({
             url,
@@ -41,8 +43,9 @@ export function useRemoteJson<T>(url: string | null) {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [url]);
+  }, [refreshKey, url]);
 
   return {
     data: state.url === url ? state.data : null,

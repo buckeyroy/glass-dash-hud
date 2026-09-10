@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { RefreshCw, WifiOff } from "lucide-react";
+import { useOnlineStatus } from "@/hooks/use-online-status";
+
+export type WidgetMode = "preview" | "expanded";
 
 export type BoardCard = {
   id: string;
   title: string;
   kicker: string;
   accent: string;
-  children: ReactNode;
+  render: (mode: WidgetMode, refreshKey: number) => ReactNode;
 };
 
 type ExpandingBoardProps = {
@@ -25,6 +29,10 @@ export function ExpandingBoard({
   primaryCount = 3,
   secondaryLabel,
 }: ExpandingBoardProps) {
+  const online = useOnlineStatus();
+  const [refreshKeys, setRefreshKeys] = useState<Record<string, number>>({});
+  const [refreshedAt, setRefreshedAt] = useState<Record<string, string>>({});
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onFocus(null);
@@ -43,6 +51,20 @@ export function ExpandingBoard({
     ? cards.find((card) => card.id === focus) ?? null
     : null;
 
+  function refreshWidget(id: string) {
+    setRefreshKeys((current) => ({
+      ...current,
+      [id]: (current[id] ?? 0) + 1,
+    }));
+    setRefreshedAt((current) => ({
+      ...current,
+      [id]: new Intl.DateTimeFormat("en", {
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date()),
+    }));
+  }
+
   if (focusedCard) {
     return (
       <div className="focused-workspace">
@@ -50,6 +72,10 @@ export function ExpandingBoard({
           card={focusedCard}
           state="front"
           onFocus={onFocus}
+          online={online}
+          refreshKey={refreshKeys[focusedCard.id] ?? 0}
+          refreshedAt={refreshedAt[focusedCard.id]}
+          onRefresh={refreshWidget}
         />
       </div>
     );
@@ -75,6 +101,10 @@ export function ExpandingBoard({
               card={card}
               state="idle"
               onFocus={onFocus}
+              online={online}
+              refreshKey={refreshKeys[card.id] ?? 0}
+              refreshedAt={refreshedAt[card.id]}
+              onRefresh={refreshWidget}
             />
           ))}
         </div>
@@ -119,11 +149,20 @@ function BoardCardView({
   card,
   state,
   onFocus,
+  online,
+  refreshKey,
+  refreshedAt,
+  onRefresh,
 }: {
   card: BoardCard;
   state: "idle" | "front";
   onFocus: (id: string | null) => void;
+  online: boolean;
+  refreshKey: number;
+  refreshedAt?: string;
+  onRefresh: (id: string) => void;
 }) {
+  const mode: WidgetMode = state === "front" ? "expanded" : "preview";
   return (
     <article
       data-state={state}
@@ -143,25 +182,51 @@ function BoardCardView({
             {card.title}
           </h3>
         </div>
-        {state === "front" ? (
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            className="rounded-full bg-white/8 px-3 py-1.5 text-sm text-white/70 hover:bg-white/12 hover:text-white"
-            onClick={() => onFocus(null)}
+            aria-label={`Refresh ${card.title}`}
+            title={`Refresh ${card.title}`}
+            disabled={!online}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/55 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            onClick={() => onRefresh(card.id)}
           >
-            Close
+            <RefreshCw className="h-3.5 w-3.5" />
           </button>
-        ) : (
-          <button
-            type="button"
-            className="rounded-full bg-white/6 px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 hover:text-white"
-            onClick={() => onFocus(card.id)}
-          >
-            Expand
-          </button>
-        )}
+          {state === "front" ? (
+            <button
+              type="button"
+              className="rounded-full bg-white/8 px-3 py-1.5 text-sm text-white/70 hover:bg-white/12 hover:text-white"
+              onClick={() => onFocus(null)}
+            >
+              Close
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="rounded-full bg-white/6 px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 hover:text-white"
+              onClick={() => onFocus(card.id)}
+            >
+              Expand
+            </button>
+          )}
+        </div>
       </header>
-      <div className="expand-card-body">{card.children}</div>
+      <div className="widget-runtime-line">
+        {online ? (
+          <>
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span>{mode === "expanded" ? "Active" : "Live preview"}</span>
+            {refreshedAt ? <span>· refreshed {refreshedAt}</span> : null}
+          </>
+        ) : (
+          <>
+            <WifiOff className="h-3 w-3" />
+            <span>Offline · cached content</span>
+          </>
+        )}
+      </div>
+      <div className="expand-card-body">{card.render(mode, refreshKey)}</div>
     </article>
   );
 }

@@ -185,6 +185,19 @@
   cursor: default;
 }
 
+.widget-runtime-line {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1.25rem;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.09);
+  background: rgba(30, 64, 175, 0.06);
+  color: rgba(186, 230, 253, 0.54);
+  font-size: 0.7rem;
+  line-height: 1rem;
+}
+
 .expand-card[data-state="idle"] .expand-card-body {
   max-height: 250px;
 }
