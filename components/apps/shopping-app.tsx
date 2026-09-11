@@ -22,7 +22,7 @@ export function PrimeShoppingList({ compact = false }: { compact?: boolean }) {
               href={action.href}
               target="_blank"
               rel="noreferrer"
-              className="glass-subtle flex h-full flex-col gap-0.5 rounded-xl px-3 py-2.5 transition hover:bg-white/10"
+              className="liquid-btn glass-subtle flex h-full flex-col gap-0.5 rounded-xl px-3 py-2.5 transition hover:bg-white/10"
             >
               <span className="flex items-center justify-between gap-2 text-sm font-medium">
                 <span className="truncate">{action.label}</span>
@@ -83,7 +83,7 @@ function ShopSearch() {
       </div>
       <button
         type="submit"
-        className="inline-flex items-center gap-1.5 rounded-full bg-[#ff9900] px-4 text-sm font-semibold text-black"
+        className="liquid-btn inline-flex items-center gap-1.5 rounded-full bg-[#ff9900] px-4 text-sm font-semibold text-black"
       >
         <Search className="h-3.5 w-3.5" />
         Shop

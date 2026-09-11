@@ -27,7 +27,7 @@ function ServiceSwitch({
             role="tab"
             aria-selected={selected}
             onClick={() => onSelect(service.id)}
-            className="flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition"
+            className="liquid-btn flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition"
             style={
               selected
                 ? {
@@ -97,7 +97,7 @@ function ServiceHero({
         href={service.home}
         target="_blank"
         rel="noreferrer"
-        className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-white/90"
+        className="liquid-btn mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-white/90"
       >
         <Play className="h-3.5 w-3.5 fill-current" />
         Open {service.name}
@@ -141,7 +141,7 @@ export function StreamingList({ compact = false }: { compact?: boolean }) {
               href={link.href}
               target="_blank"
               rel="noreferrer"
-              className="glass-subtle flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm transition hover:bg-white/10"
+              className="liquid-btn glass-subtle flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm transition hover:bg-white/10"
             >
               <span className="truncate">{link.label}</span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0 text-white/45" />

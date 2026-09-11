@@ -112,7 +112,7 @@ function YouTubeSearch() {
       </div>
       <button
         type="submit"
-        className="inline-flex items-center gap-1.5 rounded-full bg-[#ff0033] px-4 text-sm font-semibold text-white"
+        className="liquid-btn inline-flex items-center gap-1.5 rounded-full bg-[#ff0033] px-4 text-sm font-semibold text-white"
       >
         <Search className="h-3.5 w-3.5" />
         Go
