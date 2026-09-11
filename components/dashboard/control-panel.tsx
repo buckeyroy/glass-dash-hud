@@ -226,7 +226,7 @@ export function ControlPanel() {
 
       <div className="glass-panel flex min-h-[min(840px,calc(100vh-32px))] w-full max-w-[1440px] overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]">
         <aside
-          className={`hidden shrink-0 flex-col border-r border-white/8 bg-black/12 py-6 transition-[width,padding] duration-300 lg:flex ${
+          className={`liquid-menu hidden shrink-0 flex-col border-r border-white/8 bg-black/12 py-6 transition-[width,padding] duration-300 lg:flex ${
             sidebarCollapsed ? "w-[76px] px-3" : "w-[232px] px-4"
           }`}
         >
