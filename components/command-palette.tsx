@@ -302,7 +302,7 @@ export function CommandPalette({
                     onAction(item.action);
                     onClose();
                   }}
-                  className={`flex w-full items-center gap-4 px-5 py-3 text-left transition ${
+                  className={`liquid-btn flex w-full items-center gap-4 px-5 py-3 text-left transition ${
                     active ? "bg-white/10" : "hover:bg-white/6"
                   }`}
                 >

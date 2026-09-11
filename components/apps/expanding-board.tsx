@@ -148,7 +148,7 @@ export function ExpandingBoard({
                     type="button"
                     title={`Unpin ${card.title}`}
                     aria-label={`Unpin ${card.title}`}
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/45 hover:bg-white/10 hover:text-white"
+                    className="liquid-btn flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/45 hover:bg-white/10 hover:text-white"
                     onClick={() => onUnpin(card.id)}
                   >
                     <PinOff className="h-3.5 w-3.5" />
@@ -189,7 +189,7 @@ export function ExpandingBoard({
                 }}
                 onDragEnd={() => setDragId(null)}
                 onClick={() => onReorderPinned(card.id, null)}
-                className="launcher-item group"
+                className="launcher-item group liquid-btn"
               >
                 <span
                   className="h-2.5 w-2.5 rounded-full"
@@ -317,7 +317,7 @@ function BoardCardView({
             aria-label={`Refresh ${card.title}`}
             title={`Refresh ${card.title}`}
             disabled={!online}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/55 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            className="liquid-btn flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/55 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
             onClick={() => onRefresh(card.id)}
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -325,7 +325,7 @@ function BoardCardView({
           {state === "front" ? (
             <button
               type="button"
-              className="rounded-full bg-white/8 px-3 py-1.5 text-sm text-white/70 hover:bg-white/12 hover:text-white"
+              className="liquid-btn rounded-full bg-white/8 px-3 py-1.5 text-sm text-white/70 hover:bg-white/12 hover:text-white"
               onClick={() => onFocus(null)}
             >
               Close
@@ -333,7 +333,7 @@ function BoardCardView({
           ) : (
             <button
               type="button"
-              className="rounded-full bg-white/6 px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 hover:text-white"
+              className="liquid-btn rounded-full bg-white/6 px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 hover:text-white"
               onClick={() => onFocus(card.id)}
             >
               Expand

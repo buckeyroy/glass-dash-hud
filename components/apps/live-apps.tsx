@@ -162,7 +162,7 @@ export function RssApp() {
               key={source.id}
               type="button"
               onClick={() => toggle(source.id)}
-              className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
+              className={`liquid-btn flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
                 active
                   ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-100"
                   : "border-white/10 bg-white/5 text-white/50 hover:bg-white/8 hover:text-white/80"
@@ -186,14 +186,14 @@ export function RssApp() {
         <button
           type="button"
           onClick={selectAll}
-          className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/8 hover:text-white"
+          className="liquid-btn rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/8 hover:text-white"
         >
           All
         </button>
         <button
           type="button"
           onClick={reset}
-          className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/8 hover:text-white"
+          className="liquid-btn rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/8 hover:text-white"
         >
           Defaults
         </button>
@@ -266,7 +266,7 @@ export function HuggingFaceApp() {
         </div>
         <button
           type="submit"
-          className="rounded-full bg-emerald-400 px-4 text-sm font-medium text-emerald-950"
+          className="liquid-btn rounded-full bg-emerald-400 px-4 text-sm font-medium text-emerald-950"
         >
           Go
         </button>

@@ -93,7 +93,7 @@ export function TasksApp() {
         <button
           type="submit"
           disabled={!draft.trim()}
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-400 text-emerald-950 transition hover:bg-emerald-300 disabled:opacity-40"
+          className="liquid-btn flex h-11 w-11 items-center justify-center rounded-full bg-emerald-400 text-emerald-950 transition hover:bg-emerald-300 disabled:opacity-40"
         >
           <Plus className="h-5 w-5" />
         </button>

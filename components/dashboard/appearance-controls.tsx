@@ -155,7 +155,7 @@ export function AppearanceControls({
               <button
                 type="button"
                 onClick={() => onChange({ backdrop: "image" })}
-                className={`rounded-full py-1.5 font-medium transition ${
+                className={`liquid-btn rounded-full py-1.5 font-medium transition ${
                   isGradient
                     ? "text-white/60 hover:text-white"
                     : "bg-emerald-400 text-emerald-950"
@@ -166,7 +166,7 @@ export function AppearanceControls({
               <button
                 type="button"
                 onClick={() => onChange({ backdrop: "gradient" })}
-                className={`rounded-full py-1.5 font-medium transition ${
+                className={`liquid-btn rounded-full py-1.5 font-medium transition ${
                   isGradient
                     ? "bg-emerald-400 text-emerald-950"
                     : "text-white/60 hover:text-white"
