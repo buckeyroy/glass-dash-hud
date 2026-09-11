@@ -1,17 +1,29 @@
+export type Backdrop = "image" | "gradient";
+
 export type Appearance = {
   tint: string;
   opacity: number;
   blur: number;
   deskDim: number;
+  backdrop: Backdrop;
+  gradientFrom: string;
+  gradientTo: string;
+  gradientAngle: number;
+  liquid: boolean;
 };
 
-export const APPEARANCE_KEY = "apex-appearance-v3";
+export const APPEARANCE_KEY = "apex-appearance-v4";
 
 export const DEFAULT_APPEARANCE: Appearance = {
   tint: "#102337",
-  opacity: 0.58,
-  blur: 30,
-  deskDim: 0.32,
+  opacity: 0.42,
+  blur: 28,
+  deskDim: 0.22,
+  backdrop: "image",
+  gradientFrom: "#0ea5e9",
+  gradientTo: "#7c3aed",
+  gradientAngle: 135,
+  liquid: true,
 };
 
 export const TINTS = [
@@ -21,6 +33,24 @@ export const TINTS = [
   { id: "forest", label: "Forest", hex: "#142b26" },
   { id: "slate", label: "Blue slate", hex: "#192b3d" },
 ] as const;
+
+export const GRADIENT_PRESETS = [
+  { id: "aurora", label: "Aurora", from: "#0ea5e9", to: "#7c3aed" },
+  { id: "sunset", label: "Sunset", from: "#f97316", to: "#db2777" },
+  { id: "mint", label: "Mint", from: "#10b981", to: "#0ea5e9" },
+  { id: "dusk", label: "Dusk", from: "#1e3a8a", to: "#0f172a" },
+  { id: "ember", label: "Ember", from: "#ef4444", to: "#7c2d12" },
+] as const;
+
+const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function clamp(n: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function safeHex(value: string | undefined, fallback: string): string {
+  return value && HEX_RE.test(value) ? value : fallback;
+}
 
 export function hexToRgb(hex: string): string {
   const clean = hex.replace("#", "");
@@ -35,12 +65,22 @@ export function hexToRgb(hex: string): string {
 
 export function clampAppearance(value: Partial<Appearance>): Appearance {
   return {
-    tint: value.tint && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.tint)
-      ? value.tint
-      : DEFAULT_APPEARANCE.tint,
-    opacity: Math.min(0.82, Math.max(0.08, value.opacity ?? DEFAULT_APPEARANCE.opacity)),
-    blur: Math.min(48, Math.max(4, value.blur ?? DEFAULT_APPEARANCE.blur)),
-    deskDim: Math.min(0.7, Math.max(0, value.deskDim ?? DEFAULT_APPEARANCE.deskDim)),
+    tint: safeHex(value.tint, DEFAULT_APPEARANCE.tint),
+    opacity: clamp(value.opacity ?? DEFAULT_APPEARANCE.opacity, 0.04, 0.85),
+    blur: clamp(value.blur ?? DEFAULT_APPEARANCE.blur, 0, 48),
+    deskDim: clamp(value.deskDim ?? DEFAULT_APPEARANCE.deskDim, 0, 0.7),
+    backdrop: value.backdrop === "gradient" ? "gradient" : "image",
+    gradientFrom: safeHex(value.gradientFrom, DEFAULT_APPEARANCE.gradientFrom),
+    gradientTo: safeHex(value.gradientTo, DEFAULT_APPEARANCE.gradientTo),
+    gradientAngle: clamp(
+      Math.round(value.gradientAngle ?? DEFAULT_APPEARANCE.gradientAngle),
+      0,
+      360
+    ),
+    liquid:
+      typeof value.liquid === "boolean"
+        ? value.liquid
+        : DEFAULT_APPEARANCE.liquid,
   };
 }
 
@@ -61,6 +101,11 @@ export function applyAppearance(appearance: Appearance) {
   root.style.setProperty("--panel-alpha", String(appearance.opacity));
   root.style.setProperty("--panel-blur", `${appearance.blur}px`);
   root.style.setProperty("--desk-dim", String(appearance.deskDim));
+  root.style.setProperty("--desk-from", appearance.gradientFrom);
+  root.style.setProperty("--desk-to", appearance.gradientTo);
+  root.style.setProperty("--desk-angle", `${appearance.gradientAngle}deg`);
+  root.dataset.backdrop = appearance.backdrop;
+  root.dataset.liquid = appearance.liquid ? "on" : "off";
 }
 
 export function persistAppearance(appearance: Appearance) {

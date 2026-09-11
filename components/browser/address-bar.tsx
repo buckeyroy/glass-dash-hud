@@ -31,7 +31,7 @@ export function AddressBar({
         onSubmit();
       }}
     >
-      <div className="flex h-12 items-center gap-2 rounded-2xl border border-white/8 bg-black/15 px-3 sm:gap-3 sm:px-4">
+      <div className="liquid-bar flex h-12 items-center gap-2 rounded-2xl border border-white/8 bg-black/15 px-3 sm:gap-3 sm:px-4">
         <div className="hidden items-center gap-1.5 pl-1 sm:flex" aria-hidden>
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
@@ -59,7 +59,7 @@ export function AddressBar({
         />
         <button
           type="submit"
-          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400 px-3 py-1.5 text-sm font-medium text-emerald-950 shadow-[0_6px_18px_rgba(52,211,153,0.2)]"
+          className="liquid-btn inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-400 px-3 py-1.5 text-sm font-medium text-emerald-950 shadow-[0_6px_18px_rgba(52,211,153,0.2)]"
         >
           <Search className="h-3.5 w-3.5" />
           Go

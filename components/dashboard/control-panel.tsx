@@ -17,6 +17,9 @@ import {
   Wrench,
   Bot,
   Globe,
+  Clapperboard,
+  PlayCircle,
+  ShoppingCart,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
@@ -28,6 +31,7 @@ import { AiHome, AppsHome } from "@/components/apps/home-lists";
 import { AiStage } from "@/components/ai/ai-stage";
 import { AddressBar } from "@/components/browser/address-bar";
 import { BrowserPanel } from "@/components/browser/browser-panel";
+import { LiquidFX } from "@/components/dashboard/liquid-fx";
 import { useAppearance } from "@/hooks/use-appearance";
 import { useWorkspacePreferences } from "@/hooks/use-workspace-preferences";
 import {
@@ -47,6 +51,9 @@ import { assertNever } from "@/lib/types";
 
 const APP_ICONS: Record<AppId, ComponentType<{ className?: string }>> = {
   home: LayoutDashboard,
+  streaming: Clapperboard,
+  youtube: PlayCircle,
+  primeshopping: ShoppingCart,
   email: Mail,
   gcloud: Cloud,
   dropbox: Box,
@@ -79,6 +86,9 @@ const WORKSPACES: {
 function appIcon(id: AppId) {
   switch (id) {
     case "home":
+    case "streaming":
+    case "youtube":
+    case "primeshopping":
     case "email":
     case "gcloud":
     case "dropbox":
@@ -211,6 +221,7 @@ export function ControlPanel() {
 
   return (
     <div className="relative flex min-h-screen w-full items-center justify-center px-3 py-4 sm:px-8">
+      <LiquidFX />
       <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
 
       <div className="glass-panel flex min-h-[min(840px,calc(100vh-32px))] w-full max-w-[1440px] overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]">
@@ -267,7 +278,7 @@ export function ControlPanel() {
                   title={workspace.label}
                   onClick={() => openPanel(workspace.id)}
                   aria-current={panel === workspace.id ? "page" : undefined}
-                  className={`flex w-full items-center rounded-xl py-2.5 text-sm transition ${
+                  className={`liquid-btn flex w-full items-center rounded-xl py-2.5 text-sm transition ${
                     sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
                   } ${
                     panel === workspace.id
@@ -315,7 +326,7 @@ export function ControlPanel() {
                     }
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex w-full items-center rounded-xl py-2.5 text-left text-sm transition ${
+                    className={`liquid-btn relative flex w-full items-center rounded-xl py-2.5 text-left text-sm transition ${
                       sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
                     } ${
                       active
@@ -467,7 +478,7 @@ export function ControlPanel() {
 
       <nav
         aria-label="Workspaces"
-        className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/40 p-1.5 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.45)] lg:hidden"
+        className="liquid-bar fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/40 p-1.5 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.45)] lg:hidden"
       >
         {WORKSPACES.map((workspace) => (
           <button

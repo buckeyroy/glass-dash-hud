@@ -1,5 +1,8 @@
 export type AppId =
   | "home"
+  | "streaming"
+  | "youtube"
+  | "primeshopping"
   | "email"
   | "gcloud"
   | "dropbox"
@@ -15,6 +18,17 @@ export type AppMeta = {
 };
 
 export const APPS: AppMeta[] = [
+  {
+    id: "streaming",
+    label: "Streaming",
+    blurb: "Netflix, Prime Video, HBO Max, YouTube",
+  },
+  { id: "youtube", label: "YouTube", blurb: "Latest from top channels" },
+  {
+    id: "primeshopping",
+    label: "Prime Shopping",
+    blurb: "Amazon deals & quick shop",
+  },
   { id: "email", label: "Email", blurb: "Incoming mail" },
   { id: "hackernews", label: "Hacker News", blurb: "Top 5 stories" },
   { id: "rss", label: "News RSS", blurb: "World headlines from multiple sources" },
@@ -24,4 +38,9 @@ export const APPS: AppMeta[] = [
   { id: "whatsapp", label: "WhatsApp", blurb: "Recent chats" },
 ];
 
-export const HOME_LIST_APPS: AppId[] = ["email", "hackernews", "rss", "tasks"];
+export const HOME_LIST_APPS: AppId[] = [
+  "streaming",
+  "youtube",
+  "hackernews",
+  "rss",
+];

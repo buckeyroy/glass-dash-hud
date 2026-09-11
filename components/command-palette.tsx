@@ -18,6 +18,9 @@ import {
   AppWindow,
   Wrench,
   Bot,
+  Clapperboard,
+  PlayCircle,
+  ShoppingCart,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { AiToolId, PanelId } from "@/lib/ai-tools";
@@ -43,6 +46,9 @@ type CommandItem = {
 
 const APP_ICONS: Record<AppId, ComponentType<{ className?: string }>> = {
   home: LayoutDashboard,
+  streaming: Clapperboard,
+  youtube: PlayCircle,
+  primeshopping: ShoppingCart,
   email: Mail,
   gcloud: Cloud,
   dropbox: Box,
