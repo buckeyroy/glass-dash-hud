@@ -10,6 +10,9 @@ export type Appearance = {
   gradientTo: string;
   gradientAngle: number;
   liquid: boolean;
+  floatingSidebar: boolean;
+  floatingAddressBar: boolean;
+  addressBarWidth: number;
 };
 
 export const APPEARANCE_KEY = "apex-appearance-v4";
@@ -24,6 +27,9 @@ export const DEFAULT_APPEARANCE: Appearance = {
   gradientTo: "#7c3aed",
   gradientAngle: 135,
   liquid: true,
+  floatingSidebar: false,
+  floatingAddressBar: false,
+  addressBarWidth: 720,
 };
 
 export const TINTS = [
@@ -81,6 +87,19 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       typeof value.liquid === "boolean"
         ? value.liquid
         : DEFAULT_APPEARANCE.liquid,
+    floatingSidebar:
+      typeof value.floatingSidebar === "boolean"
+        ? value.floatingSidebar
+        : DEFAULT_APPEARANCE.floatingSidebar,
+    floatingAddressBar:
+      typeof value.floatingAddressBar === "boolean"
+        ? value.floatingAddressBar
+        : DEFAULT_APPEARANCE.floatingAddressBar,
+    addressBarWidth: clamp(
+      Math.round(value.addressBarWidth ?? DEFAULT_APPEARANCE.addressBarWidth),
+      360,
+      1100
+    ),
   };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import {
   Box,
   Cloud,
@@ -137,6 +137,35 @@ export function ControlPanel() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
   const { counts } = useWidgetCounts();
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const resizeStart = useRef<{ x: number; w: number } | null>(null);
+
+  function onResizePointerDown(event: React.PointerEvent) {
+    event.preventDefault();
+    resizeStart.current = { x: event.clientX, w: appearance.addressBarWidth };
+    setDragWidth(appearance.addressBarWidth);
+    const clampWidth = (clientX: number) => {
+      const start = resizeStart.current;
+      if (!start) return appearance.addressBarWidth;
+      const max = Math.min(1100, window.innerWidth - 24);
+      return Math.max(360, Math.min(max, start.w + (clientX - start.x) * 2));
+    };
+    const onMove = (moveEvent: PointerEvent) => {
+      if (!resizeStart.current) return;
+      setDragWidth(clampWidth(moveEvent.clientX));
+    };
+    const onUp = (upEvent: PointerEvent) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (resizeStart.current) {
+        updateAppearance({ addressBarWidth: Math.round(clampWidth(upEvent.clientX)) });
+      }
+      resizeStart.current = null;
+      setDragWidth(null);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
   const {
     preferences: { panel, appView, aiView, sidebarCollapsed },
     update: updateWorkspace,
@@ -219,16 +248,64 @@ export function ControlPanel() {
         ? [{ id: "home" as const, label: "Home" }, ...AI_TOOLS]
         : [{ id: "home" as const, label: "Start" }, ...BROWSER_BOOKMARKS];
 
+  const floatSidebar = appearance.floatingSidebar;
+  const floatBar = appearance.floatingAddressBar;
+  const effectiveBarWidth = dragWidth ?? appearance.addressBarWidth;
+  const shellMinH = floatBar
+    ? "min-h-[min(760px,calc(100vh-120px))]"
+    : "min-h-[min(840px,calc(100vh-32px))]";
+  const shellBase = `${shellMinH} w-full max-w-[1440px]`;
+  const shellClass = floatSidebar
+    ? `flex ${shellBase} gap-3 sm:gap-4`
+    : `glass-panel flex ${shellBase} overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]`;
+  const outerClass = `relative flex min-h-screen w-full justify-center px-3 py-4 sm:px-8 ${
+    floatBar ? "items-center lg:items-start lg:pt-24" : "items-center"
+  }`;
+  const addressBarEl = (
+    <AddressBar
+      value={address}
+      quick={quick}
+      onValue={setAddress}
+      onQuick={(id) => {
+        setQuick(id);
+        if (address.trim()) runAddress(id);
+      }}
+      onSubmit={() => runAddress()}
+      appearance={appearance}
+      onAppearance={updateAppearance}
+    />
+  );
+
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center px-3 py-4 sm:px-8">
+    <div className={outerClass}>
       <LiquidFX />
       <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
 
-      <div className="glass-panel flex min-h-[min(840px,calc(100vh-32px))] w-full max-w-[1440px] overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]">
+      {floatBar ? (
+        <div
+          className="fixed left-1/2 top-4 z-40 hidden -translate-x-1/2 lg:block"
+          style={{ width: effectiveBarWidth, maxWidth: "calc(100vw - 24px)" }}
+        >
+          <div className="relative">
+            {addressBarEl}
+            <span
+              role="separator"
+              aria-orientation="vertical"
+              title="Drag to resize"
+              onPointerDown={onResizePointerDown}
+              className="absolute -right-1.5 top-1/2 h-9 w-2.5 -translate-y-1/2 cursor-ew-resize rounded-full bg-white/25 transition hover:bg-white/50"
+            />
+          </div>
+        </div>
+      ) : null}
+
+      <div className={shellClass}>
         <aside
-          className={`liquid-menu hidden shrink-0 flex-col border-r border-white/8 bg-black/12 py-6 transition-[width,padding] duration-300 lg:flex ${
-            sidebarCollapsed ? "w-[76px] px-3" : "w-[232px] px-4"
-          }`}
+          className={`hidden shrink-0 flex-col py-6 transition-[width,padding] duration-300 lg:flex ${
+            floatSidebar
+              ? "glass-panel rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)] "
+              : "liquid-menu border-r border-white/8 bg-black/12 "
+          }${sidebarCollapsed ? "w-[76px] px-3" : "w-[232px] px-4"}`}
         >
           <div
             className={`flex items-center ${
@@ -383,20 +460,19 @@ export function ControlPanel() {
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="border-b border-white/8 p-4 sm:px-7 sm:py-5">
-            <AddressBar
-              value={address}
-              quick={quick}
-              onValue={setAddress}
-              onQuick={(id) => {
-                setQuick(id);
-                if (address.trim()) runAddress(id);
-              }}
-              onSubmit={() => runAddress()}
-              appearance={appearance}
-              onAppearance={updateAppearance}
-            />
+        <div
+          className={`flex min-w-0 flex-1 flex-col ${
+            floatSidebar
+              ? "glass-panel overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)]"
+              : ""
+          }`}
+        >
+          <header
+            className={`border-b border-white/8 p-4 sm:px-7 sm:py-5 ${
+              floatBar ? "lg:hidden" : ""
+            }`}
+          >
+            {addressBarEl}
           </header>
 
           <main className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-9">

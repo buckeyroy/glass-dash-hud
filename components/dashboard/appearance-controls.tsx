@@ -8,6 +8,43 @@ import {
   type Appearance,
 } from "@/lib/appearance";
 
+function ToggleRow({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <p className="text-xs font-medium text-white/85">{label}</p>
+        {hint ? <p className="mt-0.5 text-[11px] text-white/50">{hint}</p> : null}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => onChange(!checked)}
+        className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+          checked ? "bg-emerald-400" : "bg-white/15"
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+            checked ? "left-[22px]" : "left-0.5"
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
 function ColorField({
   label,
   value,
@@ -243,6 +280,27 @@ export function AppearanceControls({
                 className="mt-2 w-full accent-emerald-400"
               />
             </label>
+          </div>
+
+          <div className="mt-5 border-t border-white/10 pt-4">
+            <p className="text-sm font-semibold">Layout</p>
+            <p className="mt-1 text-xs text-white/60">
+              Detach the sidebar and address bar so they float (desktop).
+            </p>
+            <div className="mt-3 space-y-3">
+              <ToggleRow
+                label="Floating sidebar"
+                hint="Detached glass rail"
+                checked={appearance.floatingSidebar}
+                onChange={(value) => onChange({ floatingSidebar: value })}
+              />
+              <ToggleRow
+                label="Floating address bar"
+                hint="Pinned at the top · drag its edge to resize"
+                checked={appearance.floatingAddressBar}
+                onChange={(value) => onChange({ floatingAddressBar: value })}
+              />
+            </div>
           </div>
         </div>
       ) : null}
