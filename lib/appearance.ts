@@ -1,4 +1,6 @@
 export type Backdrop = "image" | "gradient";
+export type MotionPreset = "off" | "subtle" | "fluid" | "cinematic";
+export type IconSetId = "line" | "duotone" | "filled" | "glyph";
 
 export type Appearance = {
   tint: string;
@@ -10,6 +12,8 @@ export type Appearance = {
   gradientTo: string;
   gradientAngle: number;
   liquid: boolean;
+  motion: MotionPreset;
+  iconSet: IconSetId;
 };
 
 export const APPEARANCE_KEY = "apex-appearance-v4";
@@ -24,6 +28,8 @@ export const DEFAULT_APPEARANCE: Appearance = {
   gradientTo: "#7c3aed",
   gradientAngle: 135,
   liquid: true,
+  motion: "fluid",
+  iconSet: "line",
 };
 
 export const TINTS = [
@@ -42,7 +48,31 @@ export const GRADIENT_PRESETS = [
   { id: "ember", label: "Ember", from: "#ef4444", to: "#7c2d12" },
 ] as const;
 
+export const MOTION_PRESETS: {
+  id: MotionPreset;
+  label: string;
+  blurb: string;
+}[] = [
+  { id: "off", label: "Off", blurb: "Instant, no motion" },
+  { id: "subtle", label: "Subtle", blurb: "Soft fades only" },
+  { id: "fluid", label: "Fluid", blurb: "Spring slides and lifts" },
+  { id: "cinematic", label: "Cinematic", blurb: "Stagger, scale, glow" },
+];
+
+export const ICON_SETS: {
+  id: IconSetId;
+  label: string;
+  blurb: string;
+}[] = [
+  { id: "line", label: "Line", blurb: "Thin outlines" },
+  { id: "duotone", label: "Duotone", blurb: "Stroke plus tint fill" },
+  { id: "filled", label: "Filled", blurb: "Solid glyphs" },
+  { id: "glyph", label: "Glyph", blurb: "Bolder pictorial set" },
+];
+
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const MOTION_IDS: readonly MotionPreset[] = ["off", "subtle", "fluid", "cinematic"];
+const ICON_IDS: readonly IconSetId[] = ["line", "duotone", "filled", "glyph"];
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
@@ -63,6 +93,13 @@ export function hexToRgb(hex: string): string {
   return `${r} ${g} ${b}`;
 }
 
+function includes<T extends string>(
+  values: readonly T[],
+  value: unknown
+): value is T {
+  return typeof value === "string" && values.includes(value as T);
+}
+
 export function clampAppearance(value: Partial<Appearance>): Appearance {
   return {
     tint: safeHex(value.tint, DEFAULT_APPEARANCE.tint),
@@ -81,6 +118,12 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       typeof value.liquid === "boolean"
         ? value.liquid
         : DEFAULT_APPEARANCE.liquid,
+    motion: includes(MOTION_IDS, value.motion)
+      ? value.motion
+      : DEFAULT_APPEARANCE.motion,
+    iconSet: includes(ICON_IDS, value.iconSet)
+      ? value.iconSet
+      : DEFAULT_APPEARANCE.iconSet,
   };
 }
 
@@ -106,6 +149,8 @@ export function applyAppearance(appearance: Appearance) {
   root.style.setProperty("--desk-angle", `${appearance.gradientAngle}deg`);
   root.dataset.backdrop = appearance.backdrop;
   root.dataset.liquid = appearance.liquid ? "on" : "off";
+  root.dataset.motion = appearance.motion;
+  root.dataset.icons = appearance.iconSet;
 }
 
 export function persistAppearance(appearance: Appearance) {

@@ -1,6 +1,6 @@
 # Apex — Modular Control Panel
 
-A glassmorphic React control surface with **Apps**, **AI**, and **Browser** workspaces. One full-height sidebar handles all workspace and app navigation; its toggle collapses labels into a compact icon rail. Each home shows three primary widgets and keeps secondary tools in a quiet launcher strip.
+A glassmorphic React control surface with **Apps**, **AI**, **Browser**, and **System** workspaces. One full-height sidebar handles all workspace and app navigation; its toggle collapses labels into a compact icon rail. Each home shows primary widgets and keeps secondary tools in a quiet launcher strip.
 
 The address bar is docked to the top of the same workspace shell for quick web searches or a URL. Search results land in the Browser panel.
 
@@ -12,6 +12,9 @@ Each widget exposes a quiet online status and manual refresh action. Opening one
 
 ## Apps panel
 
+- **Streaming** — Netflix, Prime Video, HBO Max, and YouTube in one switchable widget
+- **YouTube** — latest videos from top channels (`/api/youtube`)
+- **Prime Shopping** — Amazon search, deals, and department shortcuts
 - **Incoming mail** — IMAP inbox (`/api/email`)
 - **Hacker News** — live top 5 story headlines (`/api/hacker-news`)
 - **News RSS** — BBC World, 5 headlines (`/api/rss`)
@@ -31,6 +34,19 @@ Hugging Face lives here, not on Apps:
 - **Tools** — MCP / tool Spaces
 - **Web TTS** — browser speech plus Hub voices
 
+## System panel
+
+Host monitors that were already in the widget catalog, now on their own workspace:
+
+- **CPU** — load, clock, and temperature with a sparkline
+- **Memory** — used / total RAM
+- **Disk** — storage used
+- **Network** — download and upload
+- **Processes** — top running processes (unpinned by default)
+- **Uptime** — session timer (unpinned by default)
+
+Values update every second from a local mock host (this is a browser desk, not a real OS agent). Sidebar badges show live load percentages, process count, and uptime hours. Expand a card or pick a monitor from the rail; drag to reorder; drop on the launcher to unpin.
+
 ## Browser panel
 
 - Address bar on every panel: search the web or type a URL
@@ -40,13 +56,13 @@ Hugging Face lives here, not on Apps:
 
 ## Navigation
 
-- **Command palette** — press `Cmd+K` / `Ctrl+K` to jump to any workspace, app, AI tool, or bookmark
+- **Command palette** — press `Cmd+K` / `Ctrl+K` to jump to any workspace, app, AI tool, system monitor, or bookmark
 - **Drag-and-drop** — drag the grip handle on a primary widget to reorder; drop on the launcher strip to unpin; click the pin icon on a launcher item to pin it back
 - **Mobile** — below the `lg` breakpoint the workspace switcher becomes a floating bottom rail and the main area keeps a single-column widget stack
 
 ## Deploying
 
-To publish on Netlify, add a `NETLIFY_AUTH_TOKEN` in **Cursor Dashboard → Cloud Agents → Secrets**, then run `npx netlify deploy --prod`. The build command is `npm run build` and the publish directory is `.next`.
+The live desk is on Cloudflare Workers (`npm run deploy`). Local preview uses `npm run dev` on port `4123`.
 
 ## Connecting services
 

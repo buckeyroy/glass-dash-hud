@@ -4,9 +4,12 @@ import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import {
   GRADIENT_PRESETS,
+  ICON_SETS,
+  MOTION_PRESETS,
   TINTS,
   type Appearance,
 } from "@/lib/appearance";
+import { DashIcon } from "@/components/dashboard/dash-icon";
 
 function ColorField({
   label,
@@ -52,14 +55,14 @@ export function AppearanceControls({
       <button
         type="button"
         aria-expanded={open}
-        aria-label="Panel color and transparency"
+        aria-label="Glass, backdrop, motion, and icons"
         onClick={() => setOpen((value) => !value)}
         className="flex h-8 w-8 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
       >
         <SlidersHorizontal className="h-4 w-4" />
       </button>
       {open ? (
-        <div className="glass-panel absolute right-0 top-11 z-30 max-h-[min(72vh,560px)] w-[300px] overflow-y-auto rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+        <div className="glass-panel absolute right-0 top-11 z-30 max-h-[min(72vh,640px)] w-[min(340px,calc(100vw-2rem))] overflow-y-auto rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
           <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
               <p className="text-sm font-semibold">Liquid glass</p>
@@ -243,6 +246,85 @@ export function AppearanceControls({
                 className="mt-2 w-full accent-emerald-400"
               />
             </label>
+          </div>
+
+          <div className="mt-5 border-t border-white/10 pt-4">
+            <p className="text-sm font-semibold">Motion</p>
+            <p className="mt-1 text-xs text-white/60">
+              How panels, widgets, and the sidebar move.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {MOTION_PRESETS.map((preset) => {
+                const active = appearance.motion === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => onChange({ motion: preset.id })}
+                    className={`rounded-2xl border px-3 py-2.5 text-left transition ${
+                      active
+                        ? "border-emerald-400/50 bg-emerald-400/15"
+                        : "border-white/10 bg-white/5 hover:bg-white/8"
+                    }`}
+                  >
+                    <span className="block text-xs font-semibold">
+                      {preset.label}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-white/55">
+                      {preset.blurb}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-5 border-t border-white/10 pt-4">
+            <p className="text-sm font-semibold">Icons</p>
+            <p className="mt-1 text-xs text-white/60">
+              Pick a glyph set for workspaces and apps.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {ICON_SETS.map((set) => {
+                const active = appearance.iconSet === set.id;
+                return (
+                  <button
+                    key={set.id}
+                    type="button"
+                    onClick={() => onChange({ iconSet: set.id })}
+                    className={`rounded-2xl border px-3 py-2.5 text-left transition ${
+                      active
+                        ? "border-emerald-400/50 bg-emerald-400/15"
+                        : "border-white/10 bg-white/5 hover:bg-white/8"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <DashIcon
+                        name="app:home"
+                        iconSet={set.id}
+                        className="h-3.5 w-3.5"
+                      />
+                      <DashIcon
+                        name="app:tasks"
+                        iconSet={set.id}
+                        className="h-3.5 w-3.5"
+                      />
+                      <DashIcon
+                        name="panel:browser"
+                        iconSet={set.id}
+                        className="h-3.5 w-3.5"
+                      />
+                    </span>
+                    <span className="mt-1.5 block text-xs font-semibold">
+                      {set.label}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-white/55">
+                      {set.blurb}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       ) : null}

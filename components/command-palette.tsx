@@ -2,13 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import {
+  Activity,
   Box,
   Cloud,
   Command,
+  Cpu,
   Globe,
+  HardDrive,
   LayoutDashboard,
   ListTodo,
+  ListTree,
   Mail,
+  MemoryStick,
   MessageCircle,
   Newspaper,
   Rss,
@@ -16,6 +21,8 @@ import {
   Sparkles,
   AudioLines,
   AppWindow,
+  Timer,
+  Wifi,
   Wrench,
   Bot,
   Clapperboard,
@@ -27,11 +34,13 @@ import type { AiToolId, PanelId } from "@/lib/ai-tools";
 import { AI_TOOLS } from "@/lib/ai-tools";
 import { APPS, type AppId } from "@/lib/apps";
 import { BROWSER_BOOKMARKS } from "@/lib/browser";
+import { SYSTEM_MONITORS, type SystemView } from "@/lib/system-monitors";
 
 export type CommandAction =
   | { type: "panel"; panel: PanelId }
   | { type: "app"; id: AppId }
   | { type: "ai"; id: AiToolId }
+  | { type: "system"; id: SystemView }
   | { type: "visit"; href: string; display: string }
   | { type: "search"; query: string };
 
@@ -72,6 +81,16 @@ const PANEL_ICONS: Record<PanelId, ComponentType<{ className?: string }>> = {
   apps: LayoutDashboard,
   ai: Sparkles,
   browser: Globe,
+  system: Activity,
+};
+
+const SYSTEM_ICONS: Record<Exclude<SystemView, "home">, ComponentType<{ className?: string }>> = {
+  cpu: Cpu,
+  ram: MemoryStick,
+  disk: HardDrive,
+  network: Wifi,
+  processes: ListTree,
+  uptime: Timer,
 };
 
 const BROWSER_ICONS: Record<string, ComponentType<{ className?: string }>> = {
@@ -108,6 +127,22 @@ export function useCommandPaletteItems(): CommandItem[] {
         action: { type: "panel", panel: "browser" },
         keywords: "browser web internet",
       },
+      {
+        id: "panel-system",
+        title: "System workspace",
+        subtitle: "CPU, memory, disk, and network monitors",
+        icon: PANEL_ICONS.system,
+        action: { type: "panel", panel: "system" },
+        keywords: "system monitor cpu ram disk network uptime",
+      },
+      {
+        id: "system-home",
+        title: "System home",
+        subtitle: "All host monitors on one board",
+        icon: PANEL_ICONS.system,
+        action: { type: "system", id: "home" },
+        keywords: "system home monitors overview",
+      },
     ];
 
     APPS.forEach((app) => {
@@ -118,6 +153,17 @@ export function useCommandPaletteItems(): CommandItem[] {
         icon: APP_ICONS[app.id],
         action: { type: "app", id: app.id },
         keywords: `app ${app.label.toLowerCase()} ${app.blurb.toLowerCase()}`,
+      });
+    });
+
+    SYSTEM_MONITORS.forEach((monitor) => {
+      items.push({
+        id: `system-${monitor.id}`,
+        title: monitor.label,
+        subtitle: monitor.blurb,
+        icon: SYSTEM_ICONS[monitor.id],
+        action: { type: "system", id: monitor.id },
+        keywords: `system ${monitor.label.toLowerCase()} ${monitor.blurb.toLowerCase()}`,
       });
     });
 

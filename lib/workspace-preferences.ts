@@ -1,10 +1,12 @@
 import type { AiToolId, PanelId } from "@/lib/ai-tools";
 import { APPS, type AppId } from "@/lib/apps";
+import type { SystemView } from "@/lib/system-monitors";
 
 export type WorkspacePreferences = {
   panel: PanelId;
   appView: AppId;
   aiView: AiToolId;
+  systemView: SystemView;
   sidebarCollapsed: boolean;
 };
 
@@ -14,10 +16,20 @@ export const DEFAULT_WORKSPACE_PREFERENCES: WorkspacePreferences = {
   panel: "apps",
   appView: "home",
   aiView: "home",
+  systemView: "home",
   sidebarCollapsed: false,
 };
 
-const PANELS: readonly PanelId[] = ["apps", "ai", "browser"];
+const PANELS: readonly PanelId[] = ["apps", "ai", "browser", "system"];
+const SYSTEM_VIEWS: readonly SystemView[] = [
+  "home",
+  "cpu",
+  "ram",
+  "disk",
+  "network",
+  "processes",
+  "uptime",
+];
 const APP_VIEWS: readonly AppId[] = ["home", ...APPS.map((app) => app.id)];
 const AI_VIEWS: readonly AiToolId[] = [
   "home",
@@ -54,6 +66,9 @@ export function parseWorkspacePreferences(
     aiView: includes(AI_VIEWS, candidate.aiView)
       ? candidate.aiView
       : DEFAULT_WORKSPACE_PREFERENCES.aiView,
+    systemView: includes(SYSTEM_VIEWS, candidate.systemView)
+      ? candidate.systemView
+      : DEFAULT_WORKSPACE_PREFERENCES.systemView,
     sidebarCollapsed:
       typeof candidate.sidebarCollapsed === "boolean"
         ? candidate.sidebarCollapsed
