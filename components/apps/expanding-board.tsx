@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -47,6 +48,19 @@ export function ExpandingBoard({
   const [dragId, setDragId] = useState<string | null>(null);
   const [refreshKeys, setRefreshKeys] = useState<Record<string, number>>({});
   const [refreshedAt, setRefreshedAt] = useState<Record<string, string>>({});
+  const [exiting, setExiting] = useState<string[]>([]);
+
+  // FLIP: keep refs to each primary grid slot and its last measured position so
+  // reorder / pin / unpin animate cards sliding to their new spot.
+  const flipRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const prevRects = useRef<Map<string, DOMRect>>(new Map());
+  const reduceMotionRef = useRef(false);
+
+  useEffect(() => {
+    reduceMotionRef.current = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -55,6 +69,43 @@ export function ExpandingBoard({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onFocus]);
+
+  useLayoutEffect(() => {
+    const next = new Map<string, DOMRect>();
+    flipRefs.current.forEach((el, id) => next.set(id, el.getBoundingClientRect()));
+    if (!reduceMotionRef.current) {
+      next.forEach((rect, id) => {
+        const old = prevRects.current.get(id);
+        if (!old) return;
+        const dx = old.left - rect.left;
+        const dy = old.top - rect.top;
+        if (dx === 0 && dy === 0) return;
+        const el = flipRefs.current.get(id);
+        if (!el) return;
+        el.style.transition = "transform 0s";
+        el.style.transform = `translate(${dx}px, ${dy}px)`;
+        requestAnimationFrame(() => {
+          el.style.transition = "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
+          el.style.transform = "";
+        });
+      });
+    }
+    prevRects.current = next;
+  }, [pinnedIds]);
+
+  function handleUnpin(id: string) {
+    if (reduceMotionRef.current) {
+      onUnpin(id);
+      return;
+    }
+    setExiting((current) =>
+      current.includes(id) ? current : [...current, id]
+    );
+    window.setTimeout(() => {
+      onUnpin(id);
+      setExiting((current) => current.filter((x) => x !== id));
+    }, 280);
+  }
 
   const pinnedRef = useRef(pinnedIds);
   pinnedRef.current = pinnedIds;
@@ -131,10 +182,15 @@ export function ExpandingBoard({
               active={dragId !== null && dragId !== card.id}
               beforeId={card.id}
               onDropBefore={onReorderPinned}
+              innerRef={(el) => {
+                if (el) flipRefs.current.set(card.id, el);
+                else flipRefs.current.delete(card.id);
+              }}
             >
               <BoardCardView
                 card={card}
                 state="idle"
+                exiting={exiting.includes(card.id)}
                 onFocus={onFocus}
                 online={online}
                 refreshKey={refreshKeys[card.id] ?? 0}
@@ -149,7 +205,7 @@ export function ExpandingBoard({
                     title={`Unpin ${card.title}`}
                     aria-label={`Unpin ${card.title}`}
                     className="liquid-btn flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/45 hover:bg-white/10 hover:text-white"
-                    onClick={() => onUnpin(card.id)}
+                    onClick={() => handleUnpin(card.id)}
                   >
                     <PinOff className="h-3.5 w-3.5" />
                   </button>
@@ -174,7 +230,7 @@ export function ExpandingBoard({
             onDrop={(event) => {
               event.preventDefault();
               const id = event.dataTransfer.getData("text/plain");
-              if (id) onUnpin(id);
+              if (id) handleUnpin(id);
               setDragId(null);
             }}
           >
@@ -218,16 +274,19 @@ function DropTarget({
   active,
   beforeId,
   onDropBefore,
+  innerRef,
 }: {
   children: React.ReactNode;
   active: boolean;
   beforeId: string;
   onDropBefore: (activeId: string, beforeId: string | null) => void;
+  innerRef?: (el: HTMLDivElement | null) => void;
 }) {
   const [hover, setHover] = useState(false);
   return (
     <div
-      className={`relative transition-all ${hover && active ? "-translate-y-1" : ""}`}
+      ref={innerRef}
+      className={`relative ${hover && active ? "-translate-y-1" : ""}`}
       onDragOver={(event) => {
         event.preventDefault();
         if (active) setHover(true);
@@ -251,6 +310,7 @@ function DropTarget({
 function BoardCardView({
   card,
   state,
+  exiting,
   onFocus,
   online,
   refreshKey,
@@ -263,6 +323,7 @@ function BoardCardView({
 }: {
   card: BoardCard;
   state: "idle" | "front";
+  exiting?: boolean;
   onFocus: (id: string | null) => void;
   online: boolean;
   refreshKey: number;
@@ -285,7 +346,7 @@ function BoardCardView({
       }}
       onDragEnd={() => onDragEnd?.()}
       style={{ "--card-accent": card.accent } as CSSProperties}
-      className="expand-card"
+      className={`expand-card${exiting ? " is-exiting" : ""}`}
       onClick={(event) => {
         if (state === "front") return;
         const target = event.target as HTMLElement;
