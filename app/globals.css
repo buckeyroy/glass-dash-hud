@@ -159,7 +159,7 @@
   min-height: 350px;
   overflow: hidden;
   border-radius: 22px;
-  background: rgb(var(--panel-rgb) / calc(var(--panel-alpha) + 0.24));
+  background: rgb(var(--panel-rgb) / calc(var(--panel-alpha) + 0.14));
   border: 1px solid rgba(125, 211, 252, 0.15);
   box-shadow:
     0 24px 52px rgba(2, 8, 23, 0.58),

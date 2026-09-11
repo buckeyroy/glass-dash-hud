@@ -1,5 +1,5 @@
 import type { AiToolId, PanelId } from "@/lib/ai-tools";
-import type { AppId } from "@/lib/apps";
+import { APPS, type AppId } from "@/lib/apps";
 
 export type WorkspacePreferences = {
   panel: PanelId;
@@ -18,16 +18,7 @@ export const DEFAULT_WORKSPACE_PREFERENCES: WorkspacePreferences = {
 };
 
 const PANELS: readonly PanelId[] = ["apps", "ai", "browser"];
-const APP_VIEWS: readonly AppId[] = [
-  "home",
-  "email",
-  "gcloud",
-  "dropbox",
-  "whatsapp",
-  "rss",
-  "hackernews",
-  "tasks",
-];
+const APP_VIEWS: readonly AppId[] = ["home", ...APPS.map((app) => app.id)];
 const AI_VIEWS: readonly AiToolId[] = [
   "home",
   "huggingface",
