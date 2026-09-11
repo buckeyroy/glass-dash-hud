@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentType, SVGProps } from "react";
+import { createElement, type ComponentType, type SVGProps } from "react";
 import { useAppearance } from "@/hooks/use-appearance";
 import {
   Activity,
@@ -157,26 +157,33 @@ export function DashIcon({
 }) {
   const { appearance } = useAppearance();
   const set = iconSet ?? appearance.iconSet;
-  const Icon = resolveIcon(name, set);
+  const icon = resolveIcon(name, set);
 
   switch (set) {
     case "line":
-      return <Icon className={className} strokeWidth={1.75} />;
+      return createElement(icon, { className, strokeWidth: 1.75 });
     case "filled":
-      return <Icon className={className} strokeWidth={1.5} fill="currentColor" />;
+      return createElement(icon, {
+        className,
+        strokeWidth: 1.5,
+        fill: "currentColor",
+      });
     case "duotone":
       return (
         <span className="relative inline-flex h-[1em] w-[1em] items-center justify-center">
-          <Icon
-            className={`${className ?? ""} absolute inset-0 opacity-35`}
-            strokeWidth={0}
-            fill="currentColor"
-          />
-          <Icon className={`relative ${className ?? ""}`} strokeWidth={1.8} />
+          {createElement(icon, {
+            className: `${className ?? ""} absolute inset-0 opacity-35`,
+            strokeWidth: 0,
+            fill: "currentColor",
+          })}
+          {createElement(icon, {
+            className: `relative ${className ?? ""}`,
+            strokeWidth: 1.8,
+          })}
         </span>
       );
     case "glyph":
-      return <Icon className={className} strokeWidth={2.1} />;
+      return createElement(icon, { className, strokeWidth: 2.1 });
     default:
       return assertNever(set);
   }
