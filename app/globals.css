@@ -500,7 +500,8 @@
   }
 }
 
-.expand-card.is-exiting {
+/* Higher specificity than the fly-in rule below so the exit wins. */
+.primary-widget-grid .expand-card.is-exiting {
   animation: card-fly-off 280ms cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
 }
@@ -546,7 +547,7 @@
   }
 
   .primary-widget-grid .expand-card,
-  .expand-card.is-exiting {
+  .primary-widget-grid .expand-card.is-exiting {
     animation: none;
   }
 }
