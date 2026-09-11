@@ -2,7 +2,40 @@
 
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { TINTS, type Appearance } from "@/lib/appearance";
+import {
+  GRADIENT_PRESETS,
+  TINTS,
+  type Appearance,
+} from "@/lib/appearance";
+
+function ColorField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (hex: string) => void;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-2 text-xs text-white/65">
+      {label}
+      <span className="relative h-7 w-10 overflow-hidden rounded-lg ring-1 ring-white/20">
+        <input
+          type="color"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          aria-label={label}
+        />
+        <span
+          className="block h-full w-full"
+          style={{ backgroundColor: value }}
+        />
+      </span>
+    </label>
+  );
+}
 
 export function AppearanceControls({
   appearance,
@@ -12,6 +45,7 @@ export function AppearanceControls({
   onChange: (partial: Partial<Appearance>) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const isGradient = appearance.backdrop === "gradient";
 
   return (
     <div className="relative">
@@ -25,7 +59,7 @@ export function AppearanceControls({
         <SlidersHorizontal className="h-4 w-4" />
       </button>
       {open ? (
-        <div className="glass-panel absolute right-0 top-11 z-30 w-[280px] rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+        <div className="glass-panel absolute right-0 top-11 z-30 max-h-[min(72vh,560px)] w-[300px] overflow-y-auto rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
           <p className="text-sm font-semibold">Glass</p>
           <p className="mt-1 text-xs text-white/60">
             Tint the panel and how much of the room shows through.
@@ -65,8 +99,8 @@ export function AppearanceControls({
             Panel see-through
             <input
               type="range"
-              min={8}
-              max={82}
+              min={4}
+              max={85}
               value={Math.round(appearance.opacity * 100)}
               onChange={(event) =>
                 onChange({ opacity: Number(event.target.value) / 100 })
@@ -78,26 +112,113 @@ export function AppearanceControls({
             Panel blur
             <input
               type="range"
-              min={4}
+              min={0}
               max={48}
               value={appearance.blur}
               onChange={(event) => onChange({ blur: Number(event.target.value) })}
               className="mt-2 w-full accent-emerald-400"
             />
           </label>
-          <label className="mt-3 block text-xs text-white/65">
-            Desktop dim
-            <input
-              type="range"
-              min={0}
-              max={70}
-              value={Math.round(appearance.deskDim * 100)}
-              onChange={(event) =>
-                onChange({ deskDim: Number(event.target.value) / 100 })
-              }
-              className="mt-2 w-full accent-emerald-400"
-            />
-          </label>
+
+          <div className="mt-5 border-t border-white/10 pt-4">
+            <p className="text-sm font-semibold">Backdrop</p>
+            <p className="mt-1 text-xs text-white/60">
+              Use the room photo or a custom color gradient.
+            </p>
+
+            <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white/6 p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => onChange({ backdrop: "image" })}
+                className={`rounded-full py-1.5 font-medium transition ${
+                  isGradient
+                    ? "text-white/60 hover:text-white"
+                    : "bg-emerald-400 text-emerald-950"
+                }`}
+              >
+                Photo
+              </button>
+              <button
+                type="button"
+                onClick={() => onChange({ backdrop: "gradient" })}
+                className={`rounded-full py-1.5 font-medium transition ${
+                  isGradient
+                    ? "bg-emerald-400 text-emerald-950"
+                    : "text-white/60 hover:text-white"
+                }`}
+              >
+                Gradient
+              </button>
+            </div>
+
+            {isGradient ? (
+              <div className="mt-4 space-y-3">
+                <div
+                  className="h-12 w-full rounded-xl ring-1 ring-white/15"
+                  style={{
+                    backgroundImage: `linear-gradient(${appearance.gradientAngle}deg, ${appearance.gradientFrom}, ${appearance.gradientTo})`,
+                  }}
+                  aria-hidden
+                />
+                <div className="flex flex-wrap gap-2">
+                  {GRADIENT_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      title={preset.label}
+                      onClick={() =>
+                        onChange({
+                          gradientFrom: preset.from,
+                          gradientTo: preset.to,
+                        })
+                      }
+                      className="h-7 w-7 rounded-full ring-2 ring-white/15"
+                      style={{
+                        backgroundImage: `linear-gradient(135deg, ${preset.from}, ${preset.to})`,
+                      }}
+                    />
+                  ))}
+                </div>
+                <ColorField
+                  label="From"
+                  value={appearance.gradientFrom}
+                  onChange={(hex) => onChange({ gradientFrom: hex })}
+                />
+                <ColorField
+                  label="To"
+                  value={appearance.gradientTo}
+                  onChange={(hex) => onChange({ gradientTo: hex })}
+                />
+                <label className="block text-xs text-white/65">
+                  Angle · {appearance.gradientAngle}°
+                  <input
+                    type="range"
+                    min={0}
+                    max={360}
+                    value={appearance.gradientAngle}
+                    onChange={(event) =>
+                      onChange({ gradientAngle: Number(event.target.value) })
+                    }
+                    className="mt-2 w-full accent-emerald-400"
+                  />
+                </label>
+              </div>
+            ) : null}
+
+            <label className="mt-3 block text-xs text-white/65">
+              Backdrop dim
+              <input
+                type="range"
+                min={0}
+                max={70}
+                value={Math.round(appearance.deskDim * 100)}
+                onChange={(event) =>
+                  onChange({ deskDim: Number(event.target.value) / 100 })
+                }
+                className="mt-2 w-full accent-emerald-400"
+              />
+            </label>
+          </div>
         </div>
       ) : null}
     </div>

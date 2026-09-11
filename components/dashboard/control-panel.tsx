@@ -17,6 +17,9 @@ import {
   Wrench,
   Bot,
   Globe,
+  Clapperboard,
+  PlayCircle,
+  ShoppingCart,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
@@ -47,6 +50,9 @@ import { assertNever } from "@/lib/types";
 
 const APP_ICONS: Record<AppId, ComponentType<{ className?: string }>> = {
   home: LayoutDashboard,
+  streaming: Clapperboard,
+  youtube: PlayCircle,
+  primeshopping: ShoppingCart,
   email: Mail,
   gcloud: Cloud,
   dropbox: Box,
@@ -79,6 +85,9 @@ const WORKSPACES: {
 function appIcon(id: AppId) {
   switch (id) {
     case "home":
+    case "streaming":
+    case "youtube":
+    case "primeshopping":
     case "email":
     case "gcloud":
     case "dropbox":

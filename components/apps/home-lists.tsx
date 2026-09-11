@@ -13,6 +13,9 @@ import {
   RssHeadlineList,
 } from "@/components/apps/live-apps";
 import { TasksList } from "@/components/apps/tasks-app";
+import { StreamingList } from "@/components/apps/streaming-app";
+import { YouTubeList } from "@/components/apps/youtube-app";
+import { PrimeShoppingList } from "@/components/apps/shopping-app";
 import { ExpandingBoard, type BoardCard } from "@/components/apps/expanding-board";
 import type { AiToolId } from "@/lib/ai-tools";
 import { type AppId, type AppMeta } from "@/lib/apps";
@@ -22,6 +25,9 @@ import { useWidgetOrder } from "@/hooks/use-widget-order";
 import { HOME_LIST_APPS } from "@/lib/apps";
 
 const APP_ACCENTS: Record<Exclude<AppId, "home">, string> = {
+  streaming: "#e50914",
+  youtube: "#ff0033",
+  primeshopping: "#ff9900",
   email: "#67e8f9",
   hackernews: "#86efac",
   rss: "#60a5fa",
@@ -46,6 +52,12 @@ function appPreview(
   refreshKey: number
 ) {
   switch (id) {
+    case "streaming":
+      return <StreamingList compact={!expanded} />;
+    case "youtube":
+      return <YouTubeList limit={expanded ? undefined : 3} refreshKey={refreshKey} />;
+    case "primeshopping":
+      return <PrimeShoppingList compact={!expanded} />;
     case "email":
       return (
         <EmailInboxList

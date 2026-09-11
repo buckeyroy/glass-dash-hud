@@ -10,9 +10,18 @@ import {
   WhatsAppApp,
 } from "@/components/apps/integration-apps";
 import { TasksApp } from "@/components/apps/tasks-app";
+import { StreamingApp } from "@/components/apps/streaming-app";
+import { YouTubeApp } from "@/components/apps/youtube-app";
+import { PrimeShoppingApp } from "@/components/apps/shopping-app";
 
 export function AppStage({ id }: { id: Exclude<AppId, "home"> }) {
   switch (id) {
+    case "streaming":
+      return <StreamingApp />;
+    case "youtube":
+      return <YouTubeApp />;
+    case "primeshopping":
+      return <PrimeShoppingApp />;
     case "email":
       return <EmailApp />;
     case "gcloud":

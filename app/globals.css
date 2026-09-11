@@ -50,9 +50,12 @@
 
 :root {
   --panel-rgb: 16 35 55;
-  --panel-alpha: 0.58;
-  --panel-blur: 30px;
-  --desk-dim: 0.32;
+  --panel-alpha: 0.42;
+  --panel-blur: 28px;
+  --desk-dim: 0.22;
+  --desk-from: #0ea5e9;
+  --desk-to: #7c3aed;
+  --desk-angle: 135deg;
   --background: #07111f;
   --foreground: #ffffff;
   --card: rgba(255, 255, 255, 0.08);
@@ -141,6 +144,13 @@
     url("/desktop-room.jpg") center / cover no-repeat;
   filter: blur(28px) saturate(0.8);
   transform: scale(1.08);
+}
+
+:root[data-backdrop="gradient"] .desk-wallpaper {
+  background:
+    linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
+    linear-gradient(var(--desk-angle), var(--desk-from), var(--desk-to));
+  filter: saturate(1.05);
 }
 
 .expand-card {
