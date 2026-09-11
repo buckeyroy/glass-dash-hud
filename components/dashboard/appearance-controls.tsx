@@ -2,12 +2,40 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, Upload } from "lucide-react";
 import {
+  FONTS,
   GRADIENT_PRESETS,
   TINTS,
+  clearBgImage,
+  writeBgImage,
   type Appearance,
 } from "@/lib/appearance";
+
+async function fileToScaledDataUrl(file: File, maxDim = 1600): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error("read failed"));
+    reader.readAsDataURL(file);
+  });
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new window.Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error("decode failed"));
+    el.src = dataUrl;
+  });
+  const scale = Math.min(1, maxDim / Math.max(image.width, image.height));
+  const width = Math.round(image.width * scale);
+  const height = Math.round(image.height * scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return dataUrl;
+  ctx.drawImage(image, 0, 0, width, height);
+  return canvas.toDataURL("image/jpeg", 0.82);
+}
 
 function ToggleRow({
   label,
@@ -117,6 +145,27 @@ export function AppearanceControls({
     };
   }, [open]);
 
+  async function onPickImage(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const scaled = await fileToScaledDataUrl(file);
+      if (writeBgImage(scaled)) {
+        onChange({ backdrop: "custom" });
+      } else {
+        window.alert("That image is too large to store. Try a smaller one.");
+      }
+    } catch {
+      window.alert("Could not load that image.");
+    }
+  }
+
+  function onRemoveImage() {
+    clearBgImage();
+    onChange({ backdrop: "image" });
+  }
+
   return (
     <div className="relative">
       <button
@@ -222,35 +271,93 @@ export function AppearanceControls({
           </label>
 
           <div className="mt-5 border-t border-white/10 pt-4">
+            <p className="text-sm font-semibold">Typography</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {FONTS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => onChange({ fontFamily: f.id })}
+                  style={{ fontFamily: f.stack }}
+                  className={`liquid-btn rounded-full border px-3 py-1.5 text-xs transition ${
+                    appearance.fontFamily === f.id
+                      ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-100"
+                      : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3">
+              <ColorField
+                label="Font color"
+                value={appearance.fontColor}
+                onChange={(hex) => onChange({ fontColor: hex })}
+              />
+            </div>
+            <label className="mt-3 block text-xs text-white/65">
+              Font size · {appearance.fontScale}px
+              <input
+                type="range"
+                min={13}
+                max={20}
+                value={appearance.fontScale}
+                onChange={(event) =>
+                  onChange({ fontScale: Number(event.target.value) })
+                }
+                className="mt-2 w-full accent-emerald-400"
+              />
+            </label>
+          </div>
+
+          <div className="mt-5 border-t border-white/10 pt-4">
             <p className="text-sm font-semibold">Backdrop</p>
             <p className="mt-1 text-xs text-white/60">
-              Use the room photo or a custom color gradient.
+              Room photo, a color gradient, or your own image.
             </p>
 
-            <div className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white/6 p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => onChange({ backdrop: "image" })}
-                className={`liquid-btn rounded-full py-1.5 font-medium transition ${
-                  isGradient
-                    ? "text-white/60 hover:text-white"
-                    : "bg-emerald-400 text-emerald-950"
-                }`}
-              >
-                Photo
-              </button>
-              <button
-                type="button"
-                onClick={() => onChange({ backdrop: "gradient" })}
-                className={`liquid-btn rounded-full py-1.5 font-medium transition ${
-                  isGradient
-                    ? "bg-emerald-400 text-emerald-950"
-                    : "text-white/60 hover:text-white"
-                }`}
-              >
-                Gradient
-              </button>
+            <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white/6 p-1 text-xs">
+              {(["image", "gradient", "custom"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onChange({ backdrop: mode })}
+                  className={`liquid-btn rounded-full py-1.5 font-medium transition ${
+                    appearance.backdrop === mode
+                      ? "bg-emerald-400 text-emerald-950"
+                      : "text-white/60 hover:text-white"
+                  }`}
+                >
+                  {mode === "image" ? "Photo" : mode === "custom" ? "Image" : "Gradient"}
+                </button>
+              ))}
             </div>
+
+            {appearance.backdrop === "custom" ? (
+              <div className="mt-4 space-y-2">
+                <label className="liquid-btn flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/85 hover:bg-white/10">
+                  <Upload className="h-4 w-4" />
+                  Choose image
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={onPickImage}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={onRemoveImage}
+                  className="liquid-btn w-full rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/10 hover:text-white"
+                >
+                  Remove image
+                </button>
+                <p className="text-[11px] text-white/45">
+                  Stored in your browser · large images are downscaled.
+                </p>
+              </div>
+            ) : null}
 
             {isGradient ? (
               <div className="mt-4 space-y-3">

@@ -1,4 +1,4 @@
-export type Backdrop = "image" | "gradient";
+export type Backdrop = "image" | "gradient" | "custom";
 
 export type Appearance = {
   tint: string;
@@ -14,7 +14,66 @@ export type Appearance = {
   floatingAddressBar: boolean;
   addressBarWidth: number;
   sidebarWidth: number;
+  fontFamily: string;
+  fontColor: string;
+  fontScale: number;
 };
+
+export const FONTS = [
+  {
+    id: "sans",
+    label: "Sans",
+    stack: "var(--font-inter), ui-sans-serif, system-ui, sans-serif",
+  },
+  {
+    id: "system",
+    label: "System",
+    stack: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  },
+  {
+    id: "serif",
+    label: "Serif",
+    stack: "Georgia, 'Times New Roman', ui-serif, serif",
+  },
+  {
+    id: "mono",
+    label: "Mono",
+    stack: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+  },
+  {
+    id: "rounded",
+    label: "Rounded",
+    stack: "ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif",
+  },
+] as const;
+
+const BG_IMAGE_KEY = "apex-bg-image-v1";
+
+export function readBgImage(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(BG_IMAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function writeBgImage(dataUrl: string): boolean {
+  try {
+    window.localStorage.setItem(BG_IMAGE_KEY, dataUrl);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearBgImage() {
+  try {
+    window.localStorage.removeItem(BG_IMAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 export const APPEARANCE_KEY = "apex-appearance-v4";
 
@@ -32,6 +91,9 @@ export const DEFAULT_APPEARANCE: Appearance = {
   floatingAddressBar: false,
   addressBarWidth: 720,
   sidebarWidth: 232,
+  fontFamily: "sans",
+  fontColor: "#ffffff",
+  fontScale: 16,
 };
 
 export const TINTS = [
@@ -77,7 +139,10 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
     opacity: clamp(value.opacity ?? DEFAULT_APPEARANCE.opacity, 0.04, 0.85),
     blur: clamp(value.blur ?? DEFAULT_APPEARANCE.blur, 0, 48),
     deskDim: clamp(value.deskDim ?? DEFAULT_APPEARANCE.deskDim, 0, 0.7),
-    backdrop: value.backdrop === "gradient" ? "gradient" : "image",
+    backdrop:
+      value.backdrop === "gradient" || value.backdrop === "custom"
+        ? value.backdrop
+        : "image",
     gradientFrom: safeHex(value.gradientFrom, DEFAULT_APPEARANCE.gradientFrom),
     gradientTo: safeHex(value.gradientTo, DEFAULT_APPEARANCE.gradientTo),
     gradientAngle: clamp(
@@ -107,6 +172,15 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       190,
       420
     ),
+    fontFamily: FONTS.some((f) => f.id === value.fontFamily)
+      ? (value.fontFamily as string)
+      : DEFAULT_APPEARANCE.fontFamily,
+    fontColor: safeHex(value.fontColor, DEFAULT_APPEARANCE.fontColor),
+    fontScale: clamp(
+      Math.round(value.fontScale ?? DEFAULT_APPEARANCE.fontScale),
+      13,
+      20
+    ),
   };
 }
 
@@ -132,6 +206,16 @@ export function applyAppearance(appearance: Appearance) {
   root.style.setProperty("--desk-angle", `${appearance.gradientAngle}deg`);
   root.dataset.backdrop = appearance.backdrop;
   root.dataset.liquid = appearance.liquid ? "on" : "off";
+
+  const font = FONTS.find((f) => f.id === appearance.fontFamily) ?? FONTS[0];
+  root.style.setProperty("--app-font", font.stack);
+  root.style.setProperty("--app-fg", appearance.fontColor);
+  root.style.fontSize = `${appearance.fontScale}px`;
+
+  if (appearance.backdrop === "custom") {
+    const image = readBgImage();
+    if (image) root.style.setProperty("--desk-custom", `url("${image}")`);
+  }
 }
 
 export function persistAppearance(appearance: Appearance) {

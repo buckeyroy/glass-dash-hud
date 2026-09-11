@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useRemoteJson } from "@/hooks/use-remote-json";
+import { useWebLlm } from "@/hooks/use-webllm";
 import { WEB_LLM_CHOICES } from "@/lib/ai-tools";
 import type { HubCard } from "@/lib/hf-hub";
 import {
@@ -48,74 +49,123 @@ function CardFeed({
 }
 
 export function WebLlmTool() {
+  const { status, progress, error, messages, loadedModel, load, send } =
+    useWebLlm();
+  const models = WEB_LLM_CHOICES.filter((m) => m.runtime === "WebLLM");
   const [selected, setSelected] = useState(() => {
-    if (typeof window === "undefined") return WEB_LLM_CHOICES[0].id;
-    return window.localStorage.getItem("apex-webllm") ?? WEB_LLM_CHOICES[0].id;
+    if (typeof window === "undefined") return models[0].id;
+    return window.localStorage.getItem("apex-webllm") ?? models[0].id;
   });
-  const { data, error, loading } =
-    useRemoteJson<CardResponse>("/api/hf-webllm");
+  const [draft, setDraft] = useState("");
 
   function choose(id: string) {
     setSelected(id);
-    window.localStorage.setItem("apex-webllm", id);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("apex-webllm", id);
+    }
   }
 
+  const busy = status === "loading" || status === "generating";
+  const ready = status === "ready" || status === "generating";
+
   return (
-    <AppShell title="Web LLMs" meta="Choice only · runtime later">
-      <p className="mb-4 text-sm text-white/70">
-        Pick a browser model. Weights are not downloaded yet — this stores your
-        choice for a later WebLLM / Transformers.js runtime.
+    <AppShell title="Web LLMs" meta="In-browser chat · WebGPU">
+      <p className="mb-3 text-sm text-white/70">
+        Runs a small model entirely in your browser via WebGPU. The first load
+        downloads the model weights (hundreds of MB) and caches them locally.
       </p>
-      <div className="space-y-2">
-        {WEB_LLM_CHOICES.map((model) => {
+
+      <div className="mb-3 flex flex-wrap gap-2">
+        {models.map((model) => {
           const active = selected === model.id;
           return (
             <button
               key={model.id}
               type="button"
+              disabled={busy}
               onClick={() => choose(model.id)}
-              className={`flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left ${
+              className={`liquid-btn rounded-full border px-3 py-1.5 text-xs transition disabled:opacity-50 ${
                 active
-                  ? "bg-emerald-400 text-emerald-950"
-                  : "glass-subtle hover:bg-white/10"
+                  ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-100"
+                  : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
               }`}
             >
-              <span>
-                <span className="block text-sm font-semibold">{model.name}</span>
-                <span
-                  className={`mt-0.5 block text-xs ${
-                    active ? "text-slate-800" : "text-white/70"
-                  }`}
-                >
-                  {model.runtime} · {model.size}
-                </span>
-              </span>
-              {active ? (
-                <span className="text-xs font-medium">Selected</span>
-              ) : null}
+              {model.name} · {model.size}
             </button>
           );
         })}
       </div>
-      <div className="mt-6">
-        <p className="mb-2 text-xs uppercase tracking-wide text-white/55">
-          Transformers.js on the Hub
-        </p>
-        {loading ? <StatusLine>Loading Hub models…</StatusLine> : null}
-        {error ? <StatusLine>{error}</StatusLine> : null}
-        {data?.items.length ? (
-          <RowList>
-            {data.items.map((item) => (
-              <RowLink
-                key={item.id}
-                href={item.url}
-                title={item.title}
-                meta={item.meta}
-              />
-            ))}
-          </RowList>
+
+      <div className="mb-4 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => load(selected)}
+          disabled={busy || loadedModel === selected}
+          className="liquid-btn rounded-full bg-emerald-400 px-4 py-2 text-sm font-medium text-emerald-950 disabled:opacity-50"
+        >
+          {loadedModel === selected
+            ? "Model ready"
+            : status === "loading"
+              ? "Loading…"
+              : "Load model"}
+        </button>
+        {status === "loading" ? (
+          <span className="text-xs text-white/60">{progress}</span>
         ) : null}
       </div>
+
+      {error ? <StatusLine>{error}</StatusLine> : null}
+      {status === "unsupported" ? (
+        <StatusLine>Tip: WebGPU works in recent desktop Chrome, Edge, or Arc.</StatusLine>
+      ) : null}
+
+      {messages.length ? (
+        <div className="mb-3 max-h-[360px] space-y-2 overflow-y-auto">
+          {messages.map((message, index) => (
+            <div
+              key={`${message.role}-${index}`}
+              className={`glass-subtle rounded-2xl px-4 py-2.5 text-sm ${
+                message.role === "user" ? "bg-emerald-400/10" : ""
+              }`}
+            >
+              <p className="mb-0.5 text-[11px] uppercase tracking-wide text-white/45">
+                {message.role}
+              </p>
+              <p className="whitespace-pre-wrap leading-relaxed text-white/90">
+                {message.content ||
+                  (status === "generating" ? "…" : "")}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <form
+        className="flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!ready || status === "generating") return;
+          send(draft);
+          setDraft("");
+        }}
+      >
+        <div className="glass-subtle flex h-11 flex-1 items-center rounded-full px-4">
+          <Input
+            value={draft}
+            disabled={!ready}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder={ready ? "Message the model" : "Load a model to chat"}
+            className="h-full border-0 bg-transparent p-0 text-sm text-white placeholder:text-white/55 focus-visible:ring-0"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={!ready || status === "generating" || !draft.trim()}
+          className="liquid-btn rounded-full bg-emerald-400 px-4 text-sm font-medium text-emerald-950 disabled:opacity-50"
+        >
+          Send
+        </button>
+      </form>
     </AppShell>
   );
 }

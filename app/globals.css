@@ -116,7 +116,9 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background;
+    font-family: var(--app-font, var(--font-inter), ui-sans-serif, system-ui, sans-serif);
+    color: var(--app-fg, #ffffff);
   }
   html {
     @apply font-sans;
@@ -172,6 +174,13 @@
     linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
     linear-gradient(var(--desk-angle), var(--desk-from), var(--desk-to));
   filter: saturate(1.05);
+}
+
+:root[data-backdrop="custom"] .desk-wallpaper {
+  background:
+    linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
+    var(--desk-custom, url("/desktop-room.jpg")) center / cover no-repeat;
+  filter: saturate(1.02);
 }
 
 /* Liquid glass material: light-catching gradient edge, specular sheen, and
