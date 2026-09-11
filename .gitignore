@@ -43,6 +43,13 @@ next-env.d.ts
 # agent artifacts
 /agent-tools
 .playwright-mcp/
+# scratch screenshots captured during agent testing (repo-root only)
+/base-*.png
+/lg-*.png
+/spec-*.png
+/angle-*.png
+/liquid-off.png
+/liquid-on.png
 .netlify
 /dist/
 .vinext/
