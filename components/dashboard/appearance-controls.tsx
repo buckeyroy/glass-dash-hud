@@ -60,6 +60,31 @@ export function AppearanceControls({
       </button>
       {open ? (
         <div className="glass-panel absolute right-0 top-11 z-30 max-h-[min(72vh,560px)] w-[300px] overflow-y-auto rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+          <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+            <div>
+              <p className="text-sm font-semibold">Liquid glass</p>
+              <p className="mt-0.5 text-xs text-white/55">
+                Reflective edges &amp; specular sheen
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={appearance.liquid}
+              aria-label="Toggle liquid glass"
+              onClick={() => onChange({ liquid: !appearance.liquid })}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition ${
+                appearance.liquid ? "bg-emerald-400" : "bg-white/15"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                  appearance.liquid ? "left-[22px]" : "left-0.5"
+                }`}
+              />
+            </button>
+          </div>
+
           <p className="text-sm font-semibold">Glass</p>
           <p className="mt-1 text-xs text-white/60">
             Tint the panel and how much of the room shows through.

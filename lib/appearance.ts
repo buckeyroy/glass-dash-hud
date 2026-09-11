@@ -9,6 +9,7 @@ export type Appearance = {
   gradientFrom: string;
   gradientTo: string;
   gradientAngle: number;
+  liquid: boolean;
 };
 
 export const APPEARANCE_KEY = "apex-appearance-v4";
@@ -22,6 +23,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   gradientFrom: "#0ea5e9",
   gradientTo: "#7c3aed",
   gradientAngle: 135,
+  liquid: true,
 };
 
 export const TINTS = [
@@ -75,6 +77,10 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       0,
       360
     ),
+    liquid:
+      typeof value.liquid === "boolean"
+        ? value.liquid
+        : DEFAULT_APPEARANCE.liquid,
   };
 }
 
@@ -99,6 +105,7 @@ export function applyAppearance(appearance: Appearance) {
   root.style.setProperty("--desk-to", appearance.gradientTo);
   root.style.setProperty("--desk-angle", `${appearance.gradientAngle}deg`);
   root.dataset.backdrop = appearance.backdrop;
+  root.dataset.liquid = appearance.liquid ? "on" : "off";
 }
 
 export function persistAppearance(appearance: Appearance) {

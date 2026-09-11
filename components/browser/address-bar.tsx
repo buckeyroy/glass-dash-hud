@@ -31,7 +31,7 @@ export function AddressBar({
         onSubmit();
       }}
     >
-      <div className="flex h-12 items-center gap-2 rounded-2xl border border-white/8 bg-black/15 px-3 sm:gap-3 sm:px-4">
+      <div className="liquid-bar flex h-12 items-center gap-2 rounded-2xl border border-white/8 bg-black/15 px-3 sm:gap-3 sm:px-4">
         <div className="hidden items-center gap-1.5 pl-1 sm:flex" aria-hidden>
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
