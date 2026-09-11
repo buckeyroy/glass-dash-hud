@@ -166,6 +166,37 @@ export function ControlPanel() {
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   }
+
+  const [sidebarDragWidth, setSidebarDragWidth] = useState<number | null>(null);
+  const sidebarResizeStart = useRef<{ x: number; w: number } | null>(null);
+
+  function onSidebarResizePointerDown(event: React.PointerEvent) {
+    event.preventDefault();
+    sidebarResizeStart.current = { x: event.clientX, w: appearance.sidebarWidth };
+    setSidebarDragWidth(appearance.sidebarWidth);
+    const clampWidth = (clientX: number) => {
+      const start = sidebarResizeStart.current;
+      if (!start) return appearance.sidebarWidth;
+      return Math.max(190, Math.min(420, start.w + (clientX - start.x)));
+    };
+    const onMove = (moveEvent: PointerEvent) => {
+      if (!sidebarResizeStart.current) return;
+      setSidebarDragWidth(clampWidth(moveEvent.clientX));
+    };
+    const onUp = (upEvent: PointerEvent) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (sidebarResizeStart.current) {
+        updateAppearance({
+          sidebarWidth: Math.round(clampWidth(upEvent.clientX)),
+        });
+      }
+      sidebarResizeStart.current = null;
+      setSidebarDragWidth(null);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
   const {
     preferences: { panel, appView, aiView, sidebarCollapsed },
     update: updateWorkspace,
@@ -251,6 +282,7 @@ export function ControlPanel() {
   const floatSidebar = appearance.floatingSidebar;
   const floatBar = appearance.floatingAddressBar;
   const effectiveBarWidth = dragWidth ?? appearance.addressBarWidth;
+  const effectiveSidebarWidth = sidebarDragWidth ?? appearance.sidebarWidth;
   const shellMinH = floatBar
     ? "min-h-[min(760px,calc(100vh-120px))]"
     : "min-h-[min(840px,calc(100vh-32px))]";
@@ -301,11 +333,15 @@ export function ControlPanel() {
 
       <div className={shellClass}>
         <aside
-          className={`hidden shrink-0 flex-col py-6 transition-[width,padding] duration-300 lg:flex ${
+          className={`relative hidden shrink-0 flex-col py-6 transition-[width,padding] duration-300 lg:flex ${
             floatSidebar
               ? "glass-panel rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)] "
               : "liquid-menu border-r border-white/8 bg-black/12 "
-          }${sidebarCollapsed ? "w-[76px] px-3" : "w-[232px] px-4"}`}
+          }${sidebarCollapsed ? "px-3" : "px-4"}`}
+          style={{
+            width: sidebarCollapsed ? 76 : effectiveSidebarWidth,
+            transition: sidebarDragWidth !== null ? "none" : undefined,
+          }}
         >
           <div
             className={`flex items-center ${
@@ -458,6 +494,16 @@ export function ControlPanel() {
               <p className="text-xs text-white/40">Local workspace</p>
             </div>
           </div>
+
+          {!sidebarCollapsed ? (
+            <span
+              role="separator"
+              aria-orientation="vertical"
+              title="Drag to resize sidebar"
+              onPointerDown={onSidebarResizePointerDown}
+              className="absolute right-0 top-0 hidden h-full w-1.5 cursor-ew-resize bg-transparent transition hover:bg-emerald-400/30 lg:block"
+            />
+          ) : null}
         </aside>
 
         <div

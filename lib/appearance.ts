@@ -13,6 +13,7 @@ export type Appearance = {
   floatingSidebar: boolean;
   floatingAddressBar: boolean;
   addressBarWidth: number;
+  sidebarWidth: number;
 };
 
 export const APPEARANCE_KEY = "apex-appearance-v4";
@@ -30,6 +31,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   floatingSidebar: false,
   floatingAddressBar: false,
   addressBarWidth: 720,
+  sidebarWidth: 232,
 };
 
 export const TINTS = [
@@ -99,6 +101,11 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       Math.round(value.addressBarWidth ?? DEFAULT_APPEARANCE.addressBarWidth),
       360,
       1100
+    ),
+    sidebarWidth: clamp(
+      Math.round(value.sidebarWidth ?? DEFAULT_APPEARANCE.sidebarWidth),
+      190,
+      420
     ),
   };
 }

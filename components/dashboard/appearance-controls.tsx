@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { SlidersHorizontal } from "lucide-react";
 import {
   GRADIENT_PRESETS,
@@ -82,11 +83,44 @@ export function AppearanceControls({
   onChange: (partial: Partial<Appearance>) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
   const isGradient = appearance.backdrop === "gradient";
+
+  useEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const rect = btnRef.current?.getBoundingClientRect();
+      if (rect) setPos({ top: Math.round(rect.bottom + 10) });
+    };
+    place();
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (btnRef.current?.contains(target) || popRef.current?.contains(target)) {
+        return;
+      }
+      setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   return (
     <div className="relative">
       <button
+        ref={btnRef}
         type="button"
         aria-expanded={open}
         aria-label="Panel color and transparency"
@@ -95,8 +129,13 @@ export function AppearanceControls({
       >
         <SlidersHorizontal className="h-4 w-4" />
       </button>
-      {open ? (
-        <div className="glass-panel absolute right-0 top-11 z-30 max-h-[min(72vh,560px)] w-[300px] overflow-y-auto rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+      {open && pos
+        ? createPortal(
+            <div
+              ref={popRef}
+              style={{ top: pos.top, right: 16 }}
+              className="glass-panel fixed z-50 max-h-[min(80vh,620px)] w-[300px] overflow-y-auto rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)]"
+            >
           <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
               <p className="text-sm font-semibold">Liquid glass</p>
@@ -302,8 +341,10 @@ export function AppearanceControls({
               />
             </div>
           </div>
-        </div>
-      ) : null}
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }
