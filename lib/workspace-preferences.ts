@@ -21,7 +21,7 @@ export const DEFAULT_WORKSPACE_PREFERENCES: WorkspacePreferences = {
   sidebarCollapsed: false,
 };
 
-const PANELS: readonly PanelId[] = ["apps", "ai", "browser", "system"];
+const PANELS: readonly PanelId[] = ["apps", "ai", "system"];
 const SYSTEM_VIEWS: readonly SystemView[] = [
   "home",
   "cpu",

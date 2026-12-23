@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   DropboxList,
   EmailInboxList,
@@ -16,12 +16,17 @@ import { TasksList } from "@/components/apps/tasks-app";
 import { StreamingList } from "@/components/apps/streaming-app";
 import { YouTubeList } from "@/components/apps/youtube-app";
 import { PrimeShoppingList } from "@/components/apps/shopping-app";
-import { ExpandingBoard, type BoardCard } from "@/components/apps/expanding-board";
+import {
+  ExpandingBoard,
+  type BoardCard,
+  type WidgetMode,
+} from "@/components/apps/expanding-board";
 import type { AiToolId } from "@/lib/ai-tools";
 import { type AppId, type AppMeta } from "@/lib/apps";
 import { assertNever } from "@/lib/types";
 import { AiStage } from "@/components/ai/ai-stage";
 import { useWidgetOrder } from "@/hooks/use-widget-order";
+import { BOARD_CONFIG } from "@/lib/boards";
 import { HOME_LIST_APPS } from "@/lib/apps";
 
 const APP_ACCENTS: Record<Exclude<AppId, "home">, string> = {
@@ -48,9 +53,10 @@ const AI_ACCENTS: Record<Exclude<AiToolId, "home">, string> = {
 
 function appPreview(
   id: Exclude<AppId, "home">,
-  expanded: boolean,
+  mode: WidgetMode,
   refreshKey: number
 ) {
+  const expanded = mode === "expanded";
   switch (id) {
     case "streaming":
       return <StreamingList compact={!expanded} />;
@@ -112,11 +118,9 @@ export function AppsHome({
 }: {
   tiles: AppMeta[];
 }) {
-  const [focus, setFocus] = useState<string | null>(null);
-  const onFocus = useCallback((id: string | null) => setFocus(id), []);
   const allIds = useMemo(() => tiles.map((t) => t.id), [tiles]);
   const { order, reorderPinned, unpin } = useWidgetOrder(
-    "apex-apps-widgets-v1",
+    BOARD_CONFIG.apps.orderKey,
     allIds,
     HOME_LIST_APPS
   );
@@ -127,16 +131,14 @@ export function AppsHome({
       title: app.label,
       kicker: app.blurb,
       accent: APP_ACCENTS[app.id],
-      render: (mode, refreshKey) =>
-        appPreview(app.id, mode === "expanded", refreshKey),
+      render: (mode, refreshKey) => appPreview(app.id, mode, refreshKey),
     }));
   }, [tiles]);
 
   return (
     <ExpandingBoard
       cards={cards}
-      focus={focus}
-      onFocus={onFocus}
+      sizesKey={BOARD_CONFIG.apps.sizesKey}
       pinnedIds={order.pinned}
       unpinnedIds={order.unpinned}
       onReorderPinned={reorderPinned}
@@ -157,15 +159,13 @@ export function AiHome({
   }[];
   empty: string;
 }) {
-  const [focus, setFocus] = useState<string | null>(null);
-  const onFocus = useCallback((id: string | null) => setFocus(id), []);
   const allIds = useMemo(() => items.map((t) => t.id), [items]);
   const defaultPinned = useMemo(
     () => items.slice(0, 3).map((t) => t.id),
     [items]
   );
   const { order, reorderPinned, unpin } = useWidgetOrder(
-    "apex-ai-widgets-v1",
+    BOARD_CONFIG.ai.orderKey,
     allIds,
     defaultPinned
   );
@@ -192,8 +192,7 @@ export function AiHome({
   return (
     <ExpandingBoard
       cards={cards}
-      focus={focus}
-      onFocus={onFocus}
+      sizesKey={BOARD_CONFIG.ai.sizesKey}
       pinnedIds={order.pinned}
       unpinnedIds={order.unpinned}
       onReorderPinned={reorderPinned}

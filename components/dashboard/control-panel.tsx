@@ -9,7 +9,7 @@ import { AppStage } from "@/components/apps/app-stage";
 import { AiHome, AppsHome } from "@/components/apps/home-lists";
 import { AiStage } from "@/components/ai/ai-stage";
 import { AddressBar } from "@/components/browser/address-bar";
-import { BrowserPanel } from "@/components/browser/browser-panel";
+import { NewsTicker } from "@/components/apps/news-ticker";
 import { LiquidFX } from "@/components/dashboard/liquid-fx";
 import { SystemCountsBridge, SystemHome } from "@/components/system/system-home";
 import { useAppearance } from "@/hooks/use-appearance";
@@ -24,25 +24,18 @@ import {
   DashIcon,
   dashAiIcon,
   dashAppIcon,
-  dashBrowserIcon,
   dashPanelIcon,
   dashSystemIcon,
   type DashIconName,
 } from "@/components/dashboard/dash-icon";
-import { SYSTEM_MONITORS, type SystemView } from "@/lib/system-monitors";
-import {
-  BROWSER_BOOKMARKS,
-  panelLabel,
-  resolveAddress,
-  type BrowserTarget,
-  type QuickSearchId,
-} from "@/lib/browser";
+import { SYSTEM_MONITORS } from "@/lib/system-monitors";
+import { BOARD_CONFIG } from "@/lib/boards";
+import { useWidgetOrder } from "@/hooks/use-widget-order";
 import { assertNever } from "@/lib/types";
 
 const WORKSPACES: { id: PanelId; label: string }[] = [
   { id: "apps", label: "Apps" },
   { id: "ai", label: "AI tools" },
-  { id: "browser", label: "Browser" },
   { id: "system", label: "System" },
 ];
 
@@ -52,8 +45,6 @@ function panelTitle(panel: PanelId) {
       return "Apps";
     case "ai":
       return "AI tools";
-    case "browser":
-      return "Browser";
     case "system":
       return "System";
     default:
@@ -61,42 +52,36 @@ function panelTitle(panel: PanelId) {
   }
 }
 
+function panelSummary(panel: PanelId) {
+  switch (panel) {
+    case "apps":
+      return "Apps panel";
+    case "ai":
+      return "AI tools panel";
+    case "system":
+      return "System panel";
+    default:
+      return assertNever(panel);
+  }
+}
+
+function boardIdFor(panel: PanelId) {
+  switch (panel) {
+    case "apps":
+      return "apps" as const;
+    case "ai":
+      return "ai" as const;
+    case "system":
+      return "system" as const;
+    default:
+      return assertNever(panel);
+  }
+}
+
 export function ControlPanel() {
-  const [address, setAddress] = useState("");
-  const [quick, setQuick] = useState<QuickSearchId>("web");
-  const [browserTarget, setBrowserTarget] = useState<BrowserTarget | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { appearance, update: updateAppearance } = useAppearance();
   const { counts } = useWidgetCounts();
-  const [dragWidth, setDragWidth] = useState<number | null>(null);
-  const resizeStart = useRef<{ x: number; w: number } | null>(null);
-
-  function onResizePointerDown(event: React.PointerEvent) {
-    event.preventDefault();
-    resizeStart.current = { x: event.clientX, w: appearance.addressBarWidth };
-    setDragWidth(appearance.addressBarWidth);
-    const clampWidth = (clientX: number) => {
-      const start = resizeStart.current;
-      if (!start) return appearance.addressBarWidth;
-      const max = Math.min(1100, window.innerWidth - 24);
-      return Math.max(360, Math.min(max, start.w + (clientX - start.x) * 2));
-    };
-    const onMove = (moveEvent: PointerEvent) => {
-      if (!resizeStart.current) return;
-      setDragWidth(clampWidth(moveEvent.clientX));
-    };
-    const onUp = (upEvent: PointerEvent) => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      if (resizeStart.current) {
-        updateAppearance({ addressBarWidth: Math.round(clampWidth(upEvent.clientX)) });
-      }
-      resizeStart.current = null;
-      setDragWidth(null);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  }
 
   const [sidebarDragWidth, setSidebarDragWidth] = useState<number | null>(null);
   const sidebarResizeStart = useRef<{ x: number; w: number } | null>(null);
@@ -128,8 +113,9 @@ export function ControlPanel() {
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
   }
+
   const {
-    preferences: { panel, appView, aiView, systemView, sidebarCollapsed },
+    preferences: { panel, appView, aiView, sidebarCollapsed },
     update: updateWorkspace,
   } = useWorkspacePreferences();
   const today = new Intl.DateTimeFormat("en-US", {
@@ -137,6 +123,25 @@ export function ControlPanel() {
     month: "short",
     day: "numeric",
   }).format(new Date());
+
+  const boardId = boardIdFor(panel);
+  const board = BOARD_CONFIG[boardId];
+  const { order, reorderPinned } = useWidgetOrder(
+    board.orderKey,
+    board.allIds,
+    board.defaultPinned
+  );
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((value) => !value);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   function openPanel(next: PanelId) {
     updateWorkspace({ panel: next });
@@ -150,24 +155,10 @@ export function ControlPanel() {
     updateWorkspace({ aiView: next });
   }
 
-  function setSystemView(next: SystemView) {
-    updateWorkspace({ systemView: next });
-  }
-
-  function runAddress(nextQuick: QuickSearchId = quick) {
-    const target = resolveAddress(address, nextQuick);
-    if (!target) return;
-    setBrowserTarget(target);
-    updateWorkspace({ panel: "browser" });
-  }
-
-  function visitUrl(href: string) {
-    const target = resolveAddress(href, "web");
-    if (!target) return;
-    setAddress(href);
-    setQuick("web");
-    setBrowserTarget(target);
-    updateWorkspace({ panel: "browser" });
+  function restoreClosedTile(id: string) {
+    reorderPinned(id, null);
+    if (panel === "apps") updateWorkspace({ appView: "home" });
+    if (panel === "ai") updateWorkspace({ aiView: "home" });
   }
 
   function handleCommandAction(action: CommandAction) {
@@ -184,94 +175,67 @@ export function ControlPanel() {
         openPanel("ai");
         return;
       case "system":
-        setSystemView(action.id);
         openPanel("system");
         return;
       case "visit":
-        visitUrl(action.href);
+        window.open(action.href, "_blank", "noreferrer");
         return;
       case "search":
-        setAddress(action.query);
-        setQuick("web");
-        runAddress("web");
+        window.open(
+          `https://duckduckgo.com/?q=${encodeURIComponent(action.query)}`,
+          "_blank",
+          "noreferrer"
+        );
         return;
       default:
         return assertNever(action);
     }
   }
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setPaletteOpen((value) => !value);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  const sidebar =
+  const sidebarItems =
     panel === "apps"
       ? [{ id: "home" as const, label: "Home" }, ...APPS]
       : panel === "ai"
         ? [{ id: "home" as const, label: "Home" }, ...AI_TOOLS]
-        : panel === "system"
-          ? [{ id: "home" as const, label: "Home" }, ...SYSTEM_MONITORS]
-          : [{ id: "home" as const, label: "Start" }, ...BROWSER_BOOKMARKS];
+        : [{ id: "home" as const, label: "Home" }, ...SYSTEM_MONITORS];
+
+  const closedTiles = order.unpinned
+    .map((id) => ({ id, label: board.labels[id] }))
+    .filter((item): item is { id: string; label: string } => Boolean(item.label));
 
   const floatSidebar = appearance.floatingSidebar;
-  const floatBar = appearance.floatingAddressBar;
-  const effectiveBarWidth = dragWidth ?? appearance.addressBarWidth;
   const effectiveSidebarWidth = sidebarDragWidth ?? appearance.sidebarWidth;
-  const shellMinH = floatBar
-    ? "min-h-[min(760px,calc(100vh-120px))]"
-    : "min-h-[min(840px,calc(100vh-32px))]";
-  const shellBase = `${shellMinH} w-full max-w-[1440px]`;
+  const shellBase =
+    "min-h-[min(840px,calc(100vh-32px))] w-full max-w-[1440px]";
   const shellClass = floatSidebar
     ? `flex ${shellBase} gap-3 sm:gap-4`
     : `glass-panel flex ${shellBase} overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]`;
-  const outerClass = `relative flex min-h-screen w-full justify-center px-3 py-4 sm:px-8 ${
-    floatBar ? "items-center lg:items-start lg:pt-24" : "items-center"
-  }`;
-  const addressBarEl = (
-    <AddressBar
-      value={address}
-      quick={quick}
-      onValue={setAddress}
-      onQuick={(id) => {
-        setQuick(id);
-        if (address.trim()) runAddress(id);
-      }}
-      onSubmit={() => runAddress()}
-      appearance={appearance}
-      onAppearance={updateAppearance}
-    />
-  );
+  const outerClass =
+    "relative flex min-h-screen w-full items-center justify-center px-3 py-4 sm:px-8";
+
+  function onSidebarItemClick(id: string) {
+    if (panel === "apps") {
+      setAppView(id as AppId);
+      return;
+    }
+    if (panel === "ai") {
+      setAiView(id as AiToolId);
+      return;
+    }
+    updateWorkspace({ panel: "system" });
+  }
+
+  function isSidebarActive(id: string) {
+    if (panel === "apps") return appView === id;
+    if (panel === "ai") return aiView === id;
+    return false;
+  }
 
   return (
     <div className={outerClass}>
       <LiquidFX />
       <SystemCountsBridge />
       <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
-
-      {floatBar ? (
-        <div
-          className="fixed left-1/2 top-4 z-40 hidden -translate-x-1/2 lg:block"
-          style={{ width: effectiveBarWidth, maxWidth: "calc(100vw - 24px)" }}
-        >
-          <div className="relative">
-            {addressBarEl}
-            <span
-              role="separator"
-              aria-orientation="vertical"
-              title="Drag to resize"
-              onPointerDown={onResizePointerDown}
-              className="absolute -right-1.5 top-1/2 h-9 w-2.5 -translate-y-1/2 cursor-ew-resize rounded-full bg-white/25 transition hover:bg-white/50"
-            />
-          </div>
-        </div>
-      ) : null}
 
       <div className={shellClass}>
         <aside
@@ -350,7 +314,10 @@ export function ControlPanel() {
             </div>
           </nav>
 
-          <nav className="mt-7 min-h-0 flex-1 overflow-y-auto" aria-label={panelTitle(panel)}>
+          <nav
+            className="mt-7 min-h-0 flex-1 overflow-y-auto"
+            aria-label={panelTitle(panel)}
+          >
             <p
               className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
                 sidebarCollapsed ? "sr-only" : ""
@@ -359,33 +326,16 @@ export function ControlPanel() {
               {panelTitle(panel)}
             </p>
             <div className="mt-2 space-y-1">
-              {sidebar.map((item) => {
+              {sidebarItems.map((item) => {
                 const iconName = sidebarIcon(panel, item.id);
-                const active = isSidebarActive(
-                  panel,
-                  item.id,
-                  appView,
-                  aiView,
-                  systemView,
-                  browserTarget
-                );
+                const active = isSidebarActive(item.id);
                 const count = counts[item.id];
                 return (
                   <button
                     key={`${panel}-${item.id}`}
                     type="button"
                     title={item.label}
-                    onClick={() =>
-                      onSidebarClick(
-                        panel,
-                        item,
-                        setAppView,
-                        setAiView,
-                        setSystemView,
-                        visitUrl,
-                        () => setBrowserTarget(null)
-                      )
-                    }
+                    onClick={() => onSidebarItemClick(item.id)}
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
                     className={`liquid-btn relative flex w-full items-center rounded-xl py-2.5 text-left text-sm transition ${
@@ -426,6 +376,46 @@ export function ControlPanel() {
                 );
               })}
             </div>
+
+            {closedTiles.length > 0 ? (
+              <div className="mt-5 border-t border-white/8 pt-4">
+                <p
+                  className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
+                    sidebarCollapsed ? "sr-only" : ""
+                  }`}
+                >
+                  Closed tiles
+                </p>
+                <div className="mt-2 space-y-1">
+                  {closedTiles.map((tile) => (
+                    <button
+                      key={`closed-${tile.id}`}
+                      type="button"
+                      title={`Restore ${tile.label} to the board`}
+                      onClick={() => restoreClosedTile(tile.id)}
+                      className={`liquid-btn flex w-full items-center rounded-xl py-2 text-left text-sm text-white/50 transition hover:bg-white/6 hover:text-white ${
+                        sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                      }`}
+                    >
+                      <DashIcon
+                        name={sidebarIcon(panel, tile.id)}
+                        className="h-4 w-4"
+                      />
+                      <span
+                        className={
+                          sidebarCollapsed ? "sr-only" : "truncate flex-1"
+                        }
+                      >
+                        {tile.label}
+                      </span>
+                      {!sidebarCollapsed ? (
+                        <span className="text-xs text-emerald-300/70">+</span>
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </nav>
 
           <div
@@ -462,19 +452,18 @@ export function ControlPanel() {
               : ""
           }`}
         >
-          <header
-            className={`border-b border-white/8 p-4 sm:px-7 sm:py-5 ${
-              floatBar ? "lg:hidden" : ""
-            }`}
-          >
-            {addressBarEl}
+          <header className="border-b border-white/8 p-4 sm:px-7 sm:py-5">
+            <AddressBar
+              appearance={appearance}
+              onAppearance={updateAppearance}
+            />
           </header>
 
           <main className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-9">
             <header className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/45">
-                  {panelLabel(panel)}
+                  {panelSummary(panel)}
                 </p>
                 <h1 className="mt-1 text-3xl font-semibold tracking-tight">
                   {panelTitle(panel)}
@@ -483,33 +472,18 @@ export function ControlPanel() {
               </div>
             </header>
 
+            <NewsTicker />
+
             <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
-              {sidebar.map((item) => {
+              {sidebarItems.map((item) => {
                 const iconName = sidebarIcon(panel, item.id);
-                const active = isSidebarActive(
-                  panel,
-                  item.id,
-                  appView,
-                  aiView,
-                  systemView,
-                  browserTarget
-                );
+                const active = isSidebarActive(item.id);
                 const count = counts[item.id];
                 return (
                   <button
                     key={`m-${panel}-${item.id}`}
                     type="button"
-                    onClick={() =>
-                      onSidebarClick(
-                        panel,
-                        item,
-                        setAppView,
-                        setAiView,
-                        setSystemView,
-                        visitUrl,
-                        () => setBrowserTarget(null)
-                      )
-                    }
+                    onClick={() => onSidebarItemClick(item.id)}
                     className={`relative flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
                       active
                         ? "bg-emerald-400 text-emerald-950"
@@ -534,18 +508,34 @@ export function ControlPanel() {
               })}
             </nav>
 
-            <div key={panel} className="board-slide mt-6 flex min-h-0 flex-1 flex-col lg:mt-8">
+            {closedTiles.length > 0 ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2 lg:hidden">
+                <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/35">
+                  Closed tiles
+                </span>
+                {closedTiles.map((tile) => (
+                  <button
+                    key={`m-closed-${tile.id}`}
+                    type="button"
+                    onClick={() => restoreClosedTile(tile.id)}
+                    className="liquid-btn glass-subtle rounded-full px-3 py-1.5 text-xs text-white/70 hover:bg-white/10 hover:text-white"
+                  >
+                    {tile.label} +
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            <div
+              key={panel}
+              className="board-slide mt-6 flex min-h-0 flex-1 flex-col lg:mt-8"
+            >
               {renderPanelBody({
                 panel,
                 appView,
                 aiView,
-                systemView,
                 appTiles: APPS,
                 aiTiles: AI_TOOLS,
-                browserTarget,
-                onVisit: visitUrl,
-                onSystemFocus: (id) =>
-                  setSystemView((id as SystemView | null) ?? "home"),
               })}
             </div>
           </main>
@@ -554,7 +544,7 @@ export function ControlPanel() {
 
       <nav
         aria-label="Workspaces"
-        className="liquid-bar fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/40 p-1.5 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.45)] lg:hidden"
+        className="liquid-bar fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/40 p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl lg:hidden"
       >
         {WORKSPACES.map((workspace) => (
           <button
@@ -589,66 +579,8 @@ function sidebarIcon(panel: PanelId, id: string): DashIconName {
       return dashAppIcon(id);
     case "ai":
       return dashAiIcon(id);
-    case "browser":
-      return dashBrowserIcon(id);
     case "system":
       return dashSystemIcon(id);
-    default:
-      return assertNever(panel);
-  }
-}
-
-function isSidebarActive(
-  panel: PanelId,
-  id: string,
-  appView: AppId,
-  aiView: AiToolId,
-  systemView: SystemView,
-  browserTarget: BrowserTarget | null
-) {
-  switch (panel) {
-    case "apps":
-      return appView === id;
-    case "ai":
-      return aiView === id;
-    case "system":
-      return systemView === id;
-    case "browser": {
-      if (id === "home") return browserTarget === null;
-      const mark = BROWSER_BOOKMARKS.find((item) => item.id === id);
-      return Boolean(mark && browserTarget?.href === mark.href);
-    }
-    default:
-      return assertNever(panel);
-  }
-}
-
-function onSidebarClick(
-  panel: PanelId,
-  item: { id: string; href?: string },
-  setAppView: (id: AppId) => void,
-  setAiView: (id: AiToolId) => void,
-  setSystemView: (id: SystemView) => void,
-  visitUrl: (href: string) => void,
-  clearBrowser: () => void
-) {
-  switch (panel) {
-    case "apps":
-      setAppView(item.id as AppId);
-      return;
-    case "ai":
-      setAiView(item.id as AiToolId);
-      return;
-    case "system":
-      setSystemView(item.id as SystemView);
-      return;
-    case "browser":
-      if (item.id === "home" || !item.href) {
-        clearBrowser();
-        return;
-      }
-      visitUrl(item.href);
-      return;
     default:
       return assertNever(panel);
   }
@@ -658,22 +590,14 @@ function renderPanelBody({
   panel,
   appView,
   aiView,
-  systemView,
   appTiles,
   aiTiles,
-  browserTarget,
-  onVisit,
-  onSystemFocus,
 }: {
   panel: PanelId;
   appView: AppId;
   aiView: AiToolId;
-  systemView: SystemView;
   appTiles: typeof APPS;
   aiTiles: typeof AI_TOOLS;
-  browserTarget: BrowserTarget | null;
-  onVisit: (href: string) => void;
-  onSystemFocus: (id: string | null) => void;
 }) {
   switch (panel) {
     case "apps":
@@ -699,15 +623,8 @@ function renderPanelBody({
           <AiStage id={aiView} />
         </div>
       );
-    case "browser":
-      return <BrowserPanel target={browserTarget} onVisit={onVisit} />;
     case "system":
-      return (
-        <SystemHome
-          focus={systemView === "home" ? null : systemView}
-          onFocus={onSystemFocus}
-        />
-      );
+      return <SystemHome />;
     default:
       return assertNever(panel);
   }

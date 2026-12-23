@@ -80,7 +80,6 @@ const AI_ICONS: Record<AiToolId, ComponentType<{ className?: string }>> = {
 const PANEL_ICONS: Record<PanelId, ComponentType<{ className?: string }>> = {
   apps: LayoutDashboard,
   ai: Sparkles,
-  browser: Globe,
   system: Activity,
 };
 
@@ -120,28 +119,12 @@ export function useCommandPaletteItems(): CommandItem[] {
         keywords: "ai tools llm models",
       },
       {
-        id: "panel-browser",
-        title: "Browser workspace",
-        subtitle: "Switch to the Browser panel",
-        icon: PANEL_ICONS.browser,
-        action: { type: "panel", panel: "browser" },
-        keywords: "browser web internet",
-      },
-      {
         id: "panel-system",
         title: "System workspace",
         subtitle: "CPU, memory, disk, and network monitors",
         icon: PANEL_ICONS.system,
         action: { type: "panel", panel: "system" },
         keywords: "system monitor cpu ram disk network uptime",
-      },
-      {
-        id: "system-home",
-        title: "System home",
-        subtitle: "All host monitors on one board",
-        icon: PANEL_ICONS.system,
-        action: { type: "system", id: "home" },
-        keywords: "system home monitors overview",
       },
     ];
 

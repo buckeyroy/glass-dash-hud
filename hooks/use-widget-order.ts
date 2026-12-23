@@ -14,17 +14,20 @@ function normalizeOrder(
   defaultPinned: string[]
 ): WidgetOrder {
   const valid = new Set(allIds);
-  const pinned = (saved.pinned ?? [])
+  const savedPinned = (saved.pinned ?? [])
     .filter((id) => valid.has(id))
     .filter((id, i, arr) => arr.indexOf(id) === i);
   const unpinned = (saved.unpinned ?? [])
-    .filter((id) => valid.has(id) && !pinned.includes(id))
+    .filter((id) => valid.has(id) && !savedPinned.includes(id))
     .filter((id, i, arr) => arr.indexOf(id) === i);
+  const pinned = savedPinned.length
+    ? savedPinned
+    : defaultPinned.filter((id) => valid.has(id) && !unpinned.includes(id));
   const seen = new Set([...pinned, ...unpinned]);
   const missing = allIds.filter((id) => !seen.has(id));
 
   return {
-    pinned: pinned.length ? pinned : defaultPinned,
+    pinned,
     unpinned: [...unpinned, ...missing],
   };
 }

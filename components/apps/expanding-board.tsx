@@ -8,8 +8,19 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { GripVertical, Pin, PinOff, RefreshCw, WifiOff } from "lucide-react";
+import {
+  Columns2,
+  GripVertical,
+  Maximize2,
+  Minimize2,
+  Pin,
+  RefreshCw,
+  WifiOff,
+  X,
+} from "lucide-react";
 import { useOnlineStatus } from "@/hooks/use-online-status";
+import { useWidgetSizes, type WidgetSize } from "@/hooks/use-widget-sizes";
+import { assertNever } from "@/lib/types";
 
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
 
@@ -25,8 +36,7 @@ export type BoardCard = {
 
 type ExpandingBoardProps = {
   cards: BoardCard[];
-  focus: string | null;
-  onFocus: (id: string | null) => void;
+  sizesKey: string;
   pinnedIds: string[];
   unpinnedIds: string[];
   onReorderPinned: (activeId: string, beforeId: string | null) => void;
@@ -36,8 +46,7 @@ type ExpandingBoardProps = {
 
 export function ExpandingBoard({
   cards,
-  focus,
-  onFocus,
+  sizesKey,
   pinnedIds,
   unpinnedIds,
   onReorderPinned,
@@ -45,13 +54,22 @@ export function ExpandingBoard({
   secondaryLabel,
 }: ExpandingBoardProps) {
   const online = useOnlineStatus();
+  const { sizes, setSize, toggleSize } = useWidgetSizes(sizesKey);
   const [dragId, setDragId] = useState<string | null>(null);
   const [refreshKeys, setRefreshKeys] = useState<Record<string, number>>({});
   const [refreshedAt, setRefreshedAt] = useState<Record<string, string>>({});
   const [exiting, setExiting] = useState<string[]>([]);
 
-  // FLIP: keep refs to each primary grid slot and its last measured position so
-  // reorder / pin / unpin animate cards sliding to their new spot.
+  const byId = new Map(cards.map((card) => [card.id, card]));
+  const pinned = pinnedIds
+    .map((id) => byId.get(id))
+    .filter(Boolean) as BoardCard[];
+  const secondary = unpinnedIds
+    .map((id) => byId.get(id))
+    .filter(Boolean) as BoardCard[];
+
+  // FLIP: keep refs to each grid slot and its last measured position so
+  // reorder / pin / unpin / resize animate cards sliding to their new spot.
   const flipRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const prevRects = useRef<Map<string, DOMRect>>(new Map());
   const reduceMotionRef = useRef(false);
@@ -64,11 +82,13 @@ export function ExpandingBoard({
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onFocus(null);
+      if (event.key !== "Escape") return;
+      const fullId = Object.entries(sizes).find(([, size]) => size === "full")?.[0];
+      if (fullId) setSize(fullId, "normal");
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onFocus]);
+  }, [sizes, setSize]);
 
   useLayoutEffect(() => {
     const next = new Map<string, DOMRect>();
@@ -91,7 +111,7 @@ export function ExpandingBoard({
       });
     }
     prevRects.current = next;
-  }, [pinnedIds]);
+  }, [pinnedIds, sizes]);
 
   function handleUnpin(id: string) {
     if (reduceMotionRef.current) {
@@ -110,18 +130,11 @@ export function ExpandingBoard({
   const pinnedRef = useRef(pinnedIds);
   pinnedRef.current = pinnedIds;
   useEffect(() => {
-    if (focus) return;
     const interval = setInterval(() => {
       pinnedRef.current.forEach((id) => refreshWidget(id));
     }, AUTO_REFRESH_MS);
     return () => clearInterval(interval);
-  }, [focus]);
-
-  const byId = new Map(cards.map((card) => [card.id, card]));
-  const primary = pinnedIds.map((id) => byId.get(id)).filter(Boolean) as BoardCard[];
-  const secondary = unpinnedIds.map((id) => byId.get(id)).filter(Boolean) as BoardCard[];
-
-  const focusedCard = focus ? byId.get(focus) ?? null : null;
+  }, []);
 
   function refreshWidget(id: string) {
     setRefreshKeys((current) => ({
@@ -137,22 +150,6 @@ export function ExpandingBoard({
     }));
   }
 
-  if (focusedCard) {
-    return (
-      <div className="focused-workspace">
-        <BoardCardView
-          card={focusedCard}
-          state="front"
-          onFocus={onFocus}
-          online={online}
-          refreshKey={refreshKeys[focusedCard.id] ?? 0}
-          refreshedAt={refreshedAt[focusedCard.id]}
-          onRefresh={refreshWidget}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-8">
       <section aria-labelledby="at-a-glance">
@@ -162,10 +159,12 @@ export function ExpandingBoard({
               At a glance
             </h2>
             <p className="mt-1 text-sm text-white/55">
-              Drag to reorder. Drop on the launcher to unpin.
+              Drag to reorder. Use the tile controls to widen, go full screen,
+              or close a tile into the side panel.
             </p>
           </div>
         </div>
+
         <div
           className="primary-widget-grid"
           onDragOver={(event) => event.preventDefault()}
@@ -176,43 +175,38 @@ export function ExpandingBoard({
             setDragId(null);
           }}
         >
-          {primary.map((card) => (
-            <DropTarget
-              key={card.id}
-              active={dragId !== null && dragId !== card.id}
-              beforeId={card.id}
-              onDropBefore={onReorderPinned}
-              innerRef={(el) => {
-                if (el) flipRefs.current.set(card.id, el);
-                else flipRefs.current.delete(card.id);
-              }}
-            >
-              <BoardCardView
-                card={card}
-                state="idle"
-                exiting={exiting.includes(card.id)}
-                onFocus={onFocus}
-                online={online}
-                refreshKey={refreshKeys[card.id] ?? 0}
-                refreshedAt={refreshedAt[card.id]}
-                onRefresh={refreshWidget}
-                draggable
-                onDragStart={(id) => setDragId(id)}
-                onDragEnd={() => setDragId(null)}
-                action={
-                  <button
-                    type="button"
-                    title={`Unpin ${card.title}`}
-                    aria-label={`Unpin ${card.title}`}
-                    className="liquid-btn flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/45 hover:bg-white/10 hover:text-white"
-                    onClick={() => handleUnpin(card.id)}
-                  >
-                    <PinOff className="h-3.5 w-3.5" />
-                  </button>
-                }
-              />
-            </DropTarget>
-          ))}
+          {pinned.map((card) => {
+            const size: WidgetSize = sizes[card.id] ?? "normal";
+            return (
+              <DropTarget
+                key={card.id}
+                active={dragId !== null && dragId !== card.id}
+                beforeId={card.id}
+                gridSize={size}
+                onDropBefore={onReorderPinned}
+                innerRef={(el) => {
+                  if (el) flipRefs.current.set(card.id, el);
+                  else flipRefs.current.delete(card.id);
+                }}
+              >
+                <BoardCardView
+                  card={card}
+                  size={size}
+                  exiting={exiting.includes(card.id)}
+                  online={online}
+                  refreshKey={refreshKeys[card.id] ?? 0}
+                  refreshedAt={refreshedAt[card.id]}
+                  onRefresh={refreshWidget}
+                  onToggleWide={(id) => toggleSize(id, "wide")}
+                  onToggleFull={(id) => toggleSize(id, "full")}
+                  onUnpin={handleUnpin}
+                  draggable
+                  onDragStart={(id) => setDragId(id)}
+                  onDragEnd={() => setDragId(null)}
+                />
+              </DropTarget>
+            );
+          })}
         </div>
       </section>
 
@@ -273,12 +267,14 @@ function DropTarget({
   children,
   active,
   beforeId,
+  gridSize,
   onDropBefore,
   innerRef,
 }: {
   children: React.ReactNode;
   active: boolean;
   beforeId: string;
+  gridSize: WidgetSize;
   onDropBefore: (activeId: string, beforeId: string | null) => void;
   innerRef?: (el: HTMLDivElement | null) => void;
 }) {
@@ -286,7 +282,10 @@ function DropTarget({
   return (
     <div
       ref={innerRef}
-      className={`relative ${hover && active ? "-translate-y-1" : ""}`}
+      data-grid-size={gridSize}
+      className={`relative ${gridSize === "full" ? "col-span-full" : ""} ${
+        gridSize === "wide" ? "min-[760px]:col-span-2" : ""
+      } ${hover && active ? "-translate-y-1" : ""}`}
       onDragOver={(event) => {
         event.preventDefault();
         if (active) setHover(true);
@@ -307,37 +306,56 @@ function DropTarget({
   );
 }
 
+function sizeLabel(size: WidgetSize) {
+  switch (size) {
+    case "normal":
+      return "standard tile";
+    case "wide":
+      return "wide tile";
+    case "full":
+      return "full screen";
+    default:
+      return assertNever(size);
+  }
+}
+
 function BoardCardView({
   card,
-  state,
+  size,
   exiting,
-  onFocus,
   online,
   refreshKey,
   refreshedAt,
   onRefresh,
+  onToggleWide,
+  onToggleFull,
+  onUnpin,
   draggable,
   onDragStart,
   onDragEnd,
-  action,
 }: {
   card: BoardCard;
-  state: "idle" | "front";
+  size: WidgetSize;
   exiting?: boolean;
-  onFocus: (id: string | null) => void;
   online: boolean;
   refreshKey: number;
   refreshedAt?: string;
   onRefresh: (id: string) => void;
+  onToggleWide: (id: string) => void;
+  onToggleFull: (id: string) => void;
+  onUnpin: (id: string) => void;
   draggable?: boolean;
   onDragStart?: (id: string) => void;
   onDragEnd?: () => void;
-  action?: React.ReactNode;
 }) {
-  const mode: WidgetMode = state === "front" ? "expanded" : "preview";
+  const isWide = size === "wide";
+  const isFull = size === "full";
+  const mode: WidgetMode = isWide || isFull ? "expanded" : "preview";
+
   return (
     <article
-      data-state={state}
+      data-state={isFull ? "front" : "idle"}
+      data-size={size}
       draggable={draggable}
       onDragStart={(event) => {
         event.dataTransfer.setData("text/plain", card.id);
@@ -346,17 +364,13 @@ function BoardCardView({
       }}
       onDragEnd={() => onDragEnd?.()}
       style={{ "--card-accent": card.accent } as CSSProperties}
-      className={`expand-card${exiting ? " is-exiting" : ""}`}
-      onClick={(event) => {
-        if (state === "front") return;
-        const target = event.target as HTMLElement;
-        if (target.closest("a, button, input")) return;
-        onFocus(card.id);
-      }}
+      className={`expand-card${exiting ? " is-exiting" : ""}${
+        isWide ? " expand-card-wide" : ""
+      }${isFull ? " expand-card-full" : ""}`}
     >
       <header className="expand-card-header">
         <div className="flex min-w-0 items-center gap-2">
-          {draggable ? (
+          {draggable && !isFull ? (
             <span
               className="cursor-grab text-white/25 hover:text-white/55 active:cursor-grabbing"
               title="Drag to reorder or unpin"
@@ -371,8 +385,64 @@ function BoardCardView({
             </h3>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {action}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            title={
+              isWide
+                ? `Return ${card.title} to ${sizeLabel("normal")}`
+                : `Make ${card.title} a ${sizeLabel("wide")} sharing the grid`
+            }
+            aria-label={
+              isWide
+                ? `Return ${card.title} to standard size`
+                : `Make ${card.title} wide`
+            }
+            aria-pressed={isWide}
+            onClick={() => onToggleWide(card.id)}
+            className={`liquid-btn flex h-8 w-8 items-center justify-center rounded-full ${
+              isWide
+                ? "bg-emerald-400/20 text-emerald-200"
+                : "bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            <Columns2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            title={
+              isFull
+                ? `Return ${card.title} to board`
+                : `Open ${card.title} full screen`
+            }
+            aria-label={
+              isFull
+                ? `Return ${card.title} to board`
+                : `Open ${card.title} full screen`
+            }
+            aria-pressed={isFull}
+            onClick={() => onToggleFull(card.id)}
+            className={`liquid-btn flex h-8 w-8 items-center justify-center rounded-full ${
+              isFull
+                ? "bg-emerald-400/20 text-emerald-200"
+                : "bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            {isFull ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
+          </button>
+          <button
+            type="button"
+            title={`Close ${card.title} into the side panel`}
+            aria-label={`Close ${card.title} into the side panel`}
+            className="liquid-btn flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/45 hover:bg-white/10 hover:text-white"
+            onClick={() => onUnpin(card.id)}
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
           <button
             type="button"
             aria-label={`Refresh ${card.title}`}
@@ -383,30 +453,15 @@ function BoardCardView({
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
-          {state === "front" ? (
-            <button
-              type="button"
-              className="liquid-btn rounded-full bg-white/8 px-3 py-1.5 text-sm text-white/70 hover:bg-white/12 hover:text-white"
-              onClick={() => onFocus(null)}
-            >
-              Close
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="liquid-btn rounded-full bg-white/6 px-3 py-1.5 text-xs text-white/60 hover:bg-white/10 hover:text-white"
-              onClick={() => onFocus(card.id)}
-            >
-              Expand
-            </button>
-          )}
         </div>
       </header>
       <div className="widget-runtime-line">
         {online ? (
           <>
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span>{mode === "expanded" ? "Active" : "Live preview"}</span>
+            <span>
+              {isFull ? "Active · full screen" : isWide ? "Wide tile" : "Live preview"}
+            </span>
             {refreshedAt ? <span>· refreshed {refreshedAt}</span> : null}
           </>
         ) : (

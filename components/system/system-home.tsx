@@ -6,6 +6,7 @@ import { reportWidgetCount } from "@/components/widget-counts";
 import { SystemWidgetBody } from "@/components/widgets/system-widgets";
 import { useMetrics } from "@/hooks/use-metrics";
 import { useWidgetOrder } from "@/hooks/use-widget-order";
+import { BOARD_CONFIG } from "@/lib/boards";
 import { SYSTEM_MONITORS, type SystemView } from "@/lib/system-monitors";
 import { WIDGET_CATALOG } from "@/lib/widgets";
 
@@ -17,8 +18,6 @@ const SYSTEM_ACCENTS: Record<Exclude<SystemView, "home">, string> = {
   processes: "#fb7185",
   uptime: "#86efac",
 };
-
-const DEFAULT_PINNED = ["cpu", "ram", "disk", "network"];
 
 function reportSystemCounts(metrics: ReturnType<typeof useMetrics>) {
   reportWidgetCount("cpu", Math.round(metrics.cpu));
@@ -45,19 +44,13 @@ export function SystemCountsBridge() {
   return null;
 }
 
-export function SystemHome({
-  focus,
-  onFocus,
-}: {
-  focus: string | null;
-  onFocus: (id: string | null) => void;
-}) {
+export function SystemHome() {
   const metrics = useMetrics(1000);
   const allIds = useMemo(() => SYSTEM_MONITORS.map((monitor) => monitor.id), []);
   const { order, reorderPinned, unpin } = useWidgetOrder(
-    "apex-system-widgets-v1",
+    BOARD_CONFIG.system.orderKey,
     allIds,
-    DEFAULT_PINNED
+    BOARD_CONFIG.system.defaultPinned
   );
 
   useEffect(() => {
@@ -83,8 +76,7 @@ export function SystemHome({
   return (
     <ExpandingBoard
       cards={cards}
-      focus={focus}
-      onFocus={onFocus}
+      sizesKey={BOARD_CONFIG.system.sizesKey}
       pinnedIds={order.pinned}
       unpinnedIds={order.unpinned}
       onReorderPinned={reorderPinned}

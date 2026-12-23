@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SlidersHorizontal, Upload } from "lucide-react";
+import { SlidersHorizontal, Upload, X as XIcon } from "lucide-react";
 import {
   BUTTON_SHAPES,
   FONTS,
@@ -116,18 +116,12 @@ export function AppearanceControls({
   onChange: (partial: Partial<Appearance>) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const isGradient = appearance.backdrop === "gradient";
 
   useEffect(() => {
     if (!open) return;
-    const place = () => {
-      const rect = btnRef.current?.getBoundingClientRect();
-      if (rect) setPos({ top: Math.round(rect.bottom + 10) });
-    };
-    place();
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
       if (btnRef.current?.contains(target) || popRef.current?.contains(target)) {
@@ -138,13 +132,9 @@ export function AppearanceControls({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
     document.addEventListener("mousedown", onPointerDown);
     window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
       document.removeEventListener("mousedown", onPointerDown);
       window.removeEventListener("keydown", onKey);
     };
@@ -183,13 +173,35 @@ export function AppearanceControls({
       >
         <SlidersHorizontal className="h-4 w-4" />
       </button>
-      {open && pos
+      {open
         ? createPortal(
             <div
               ref={popRef}
-              style={{ top: pos.top, right: 16 }}
-              className="glass-panel fixed z-50 max-h-[min(80vh,660px)] w-[300px] overflow-y-auto rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)]"
+              role="dialog"
+              aria-label="Appearance settings"
+              className="glass-panel appearance-drawer fixed inset-y-4 right-4 z-50 w-[min(320px,calc(100vw-2rem))] overflow-y-auto rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
             >
+              <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-white/8 text-white/75">
+                    <SlidersHorizontal className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold">Appearance</p>
+                    <p className="mt-0.5 text-xs text-white/55">
+                      Floating style drawer
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close appearance settings"
+                  onClick={() => setOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-white/55 hover:bg-white/10 hover:text-white"
+                >
+                  <XIcon />
+                </button>
+              </div>
               <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
                 <div>
                   <p className="text-sm font-semibold">Liquid glass</p>
@@ -547,7 +559,7 @@ export function AppearanceControls({
                             className="h-3.5 w-3.5"
                           />
                           <DashIcon
-                            name="panel:browser"
+                            name="panel:system"
                             iconSet={set.id}
                             className="h-3.5 w-3.5"
                           />
@@ -567,7 +579,7 @@ export function AppearanceControls({
               <div className="mt-5 border-t border-white/10 pt-4">
                 <p className="text-sm font-semibold">Layout</p>
                 <p className="mt-1 text-xs text-white/60">
-                  Detach the sidebar and address bar so they float (desktop).
+                  Detach the sidebar so it floats as a glass rail (desktop).
                 </p>
                 <div className="mt-3 space-y-3">
                   <ToggleRow
@@ -575,12 +587,6 @@ export function AppearanceControls({
                     hint="Detached glass rail"
                     checked={appearance.floatingSidebar}
                     onChange={(value) => onChange({ floatingSidebar: value })}
-                  />
-                  <ToggleRow
-                    label="Floating address bar"
-                    hint="Pinned at the top · drag its edge to resize"
-                    checked={appearance.floatingAddressBar}
-                    onChange={(value) => onChange({ floatingAddressBar: value })}
                   />
                 </div>
               </div>

@@ -1,14 +1,12 @@
 # HUD Dash — Modular Control Panel
 
-A glassmorphic React control surface with **Apps**, **AI**, **Browser**, and **System** workspaces. One full-height sidebar handles all workspace and app navigation; its toggle collapses labels into a compact icon rail. Each home shows primary widgets and keeps secondary tools in a quiet launcher strip.
+A glassmorphic React control surface with **Apps**, **AI tools**, and **System** workspaces. One full-height sidebar handles all workspace and app navigation; its toggle collapses labels into a compact icon rail, and it can float as a detached glass rail or be resized by dragging its edge. Each home shows primary widgets and keeps secondary tools in a quiet launcher strip.
 
-The address bar is docked to the top of the same workspace shell for quick web searches or a URL. Search results land in the Browser panel.
-
-The room wallpaper shows through the glass. Use the sliders on the floating bar to change panel tint, transparency, blur, and how dim the desktop is. Choices are saved in the browser.
+The desk wallpaper shows through the glass — a room photo, a color gradient, or your own uploaded image. Open the appearance drawer from the top bar to tune panel tint, transparency, blur, backdrop dim, liquid glass, motion presets, button shape, icon weight, icon set, typography, and layout. Choices are saved in the browser.
 
 Widget headers use neutral blue glass with restrained green and cyan accents. Cards cast a deeper shadow so each widget reads as a distinct surface without adding another navigation layer.
 
-Each widget exposes a quiet online status and manual refresh action. Opening one widget unmounts the other live previews so hidden feeds stop fetching. The active workspace, selected app, and sidebar mode persist across reloads. Primary widgets refresh automatically every 5 minutes and report live counts to the sidebar.
+Each widget exposes a quiet online status and manual refresh action. Tiles can be reordered, widened, opened full screen, or closed into the sidebar; reordering animates with FLIP transitions and closed tiles fly off the board. The active workspace, selected app, and sidebar mode persist across reloads. Primary widgets refresh automatically every 5 minutes and report live counts to the sidebar.
 
 ## Apps panel
 
@@ -28,7 +26,7 @@ Each widget exposes a quiet online status and manual refresh action. Opening one
 Hugging Face lives here, not on Apps:
 
 - **Hugging Face** — Hub model browser (`/api/huggingface`)
-- **Web LLMs** — pick a WebLLM / Transformers.js model
+- **Web LLMs** — in-browser WebLLM chat on WebGPU
 - **HF News** — daily papers
 - **Spaces** — search and open Spaces
 - **Tools** — MCP / tool Spaces
@@ -36,7 +34,7 @@ Hugging Face lives here, not on Apps:
 
 ## System panel
 
-Host monitors that were already in the widget catalog, now on their own workspace:
+Host monitors on their own workspace:
 
 - **CPU** — load, clock, and temperature with a sparkline
 - **Memory** — used / total RAM
@@ -47,18 +45,12 @@ Host monitors that were already in the widget catalog, now on their own workspac
 
 Values update every second from a local mock host (this is a browser desk, not a real OS agent). Sidebar badges show live load percentages, process count, and uptime hours. Expand a card or pick a monitor from the rail; drag to reorder; drop on the launcher to unpin.
 
-## Browser panel
-
-- Address bar on every panel: search the web or type a URL
-- Quick scopes: Web, Wikipedia, Hacker News, Hugging Face
-- Search results via `/api/web-search` (DuckDuckGo HTML)
-- Bookmarks in the rail; pages that block iframes open in a new tab
-
 ## Navigation
 
 - **Command palette** — press `Cmd+K` / `Ctrl+K` to jump to any workspace, app, AI tool, system monitor, or bookmark
 - **Drag-and-drop** — drag the grip handle on a primary widget to reorder; drop on the launcher strip to unpin; click the pin icon on a launcher item to pin it back
 - **Mobile** — below the `lg` breakpoint the workspace switcher becomes a floating bottom rail and the main area keeps a single-column widget stack
+- **News ticker** — scrolling headline banner across the top of each workspace, with pause and refresh controls
 
 ## Renamed from Apex
 
@@ -86,4 +78,4 @@ npm install
 npm run dev
 ```
 
-The local preview in this environment uses port `4123`.
+The local preview uses port `4123`.
