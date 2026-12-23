@@ -1,16 +1,24 @@
 "use client";
 
 import { formatUptime } from "@/lib/mock-metrics";
-import type { MetricsSnapshot, WidgetType } from "@/lib/types";
+import type { MetricsSnapshot } from "@/lib/types";
 import { assertNever } from "@/lib/types";
 import { Meter } from "@/components/dashboard/meter";
 import { Sparkline } from "@/components/charts/sparkline";
+
+type SystemWidgetType =
+  | "cpu"
+  | "ram"
+  | "disk"
+  | "network"
+  | "processes"
+  | "uptime";
 
 export function SystemWidgetBody({
   type,
   metrics,
 }: {
-  type: WidgetType;
+  type: SystemWidgetType;
   metrics: MetricsSnapshot;
 }) {
   switch (type) {
@@ -108,11 +116,6 @@ export function SystemWidgetBody({
           </p>
         </div>
       );
-    case "email":
-    case "chat":
-    case "tasks":
-    case "activity":
-      return null;
     default:
       return assertNever(type);
   }

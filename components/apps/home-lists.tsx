@@ -140,10 +140,8 @@ export function AppsHome({
       cards={cards}
       sizesKey={BOARD_CONFIG.apps.sizesKey}
       pinnedIds={order.pinned}
-      unpinnedIds={order.unpinned}
       onReorderPinned={reorderPinned}
       onUnpin={unpin}
-      secondaryLabel="Connected services"
     />
   );
 }
@@ -194,10 +192,8 @@ export function AiHome({
       cards={cards}
       sizesKey={BOARD_CONFIG.ai.sizesKey}
       pinnedIds={order.pinned}
-      unpinnedIds={order.unpinned}
       onReorderPinned={reorderPinned}
       onUnpin={unpin}
-      secondaryLabel="More AI tools"
     />
   );
 }

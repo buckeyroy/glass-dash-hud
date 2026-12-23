@@ -1,25 +1,10 @@
-export type BoardId = "overview" | "system";
-
 export type WidgetType =
   | "cpu"
   | "ram"
   | "disk"
   | "network"
   | "processes"
-  | "email"
-  | "chat"
-  | "tasks"
-  | "activity"
   | "uptime";
-
-export type WidgetInstance = {
-  id: string;
-  type: WidgetType;
-  board: BoardId;
-  pinned: boolean;
-  collapsed: boolean;
-  removed: boolean;
-};
 
 export type ProcessRow = {
   name: string;

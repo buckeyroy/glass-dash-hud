@@ -13,11 +13,11 @@ import {
   GripVertical,
   Maximize2,
   Minimize2,
-  Pin,
   RefreshCw,
   WifiOff,
   X,
 } from "lucide-react";
+import { useMotionEnabled } from "@/hooks/use-motion-enabled";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useWidgetSizes, type WidgetSize } from "@/hooks/use-widget-sizes";
 import { assertNever } from "@/lib/types";
@@ -38,22 +38,19 @@ type ExpandingBoardProps = {
   cards: BoardCard[];
   sizesKey: string;
   pinnedIds: string[];
-  unpinnedIds: string[];
   onReorderPinned: (activeId: string, beforeId: string | null) => void;
   onUnpin: (id: string) => void;
-  secondaryLabel: string;
 };
 
 export function ExpandingBoard({
   cards,
   sizesKey,
   pinnedIds,
-  unpinnedIds,
   onReorderPinned,
   onUnpin,
-  secondaryLabel,
 }: ExpandingBoardProps) {
   const online = useOnlineStatus();
+  const motionEnabled = useMotionEnabled();
   const { sizes, setSize, toggleSize } = useWidgetSizes(sizesKey);
   const [dragId, setDragId] = useState<string | null>(null);
   const [refreshKeys, setRefreshKeys] = useState<Record<string, number>>({});
@@ -64,21 +61,11 @@ export function ExpandingBoard({
   const pinned = pinnedIds
     .map((id) => byId.get(id))
     .filter(Boolean) as BoardCard[];
-  const secondary = unpinnedIds
-    .map((id) => byId.get(id))
-    .filter(Boolean) as BoardCard[];
 
   // FLIP: keep refs to each grid slot and its last measured position so
   // reorder / pin / unpin / resize animate cards sliding to their new spot.
   const flipRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const prevRects = useRef<Map<string, DOMRect>>(new Map());
-  const reduceMotionRef = useRef(false);
-
-  useEffect(() => {
-    reduceMotionRef.current = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -93,7 +80,7 @@ export function ExpandingBoard({
   useLayoutEffect(() => {
     const next = new Map<string, DOMRect>();
     flipRefs.current.forEach((el, id) => next.set(id, el.getBoundingClientRect()));
-    if (!reduceMotionRef.current) {
+    if (motionEnabled) {
       next.forEach((rect, id) => {
         const old = prevRects.current.get(id);
         if (!old) return;
@@ -108,13 +95,18 @@ export function ExpandingBoard({
           el.style.transition = "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
           el.style.transform = "";
         });
+        const clear = () => {
+          el.style.transition = "";
+          el.removeEventListener("transitionend", clear);
+        };
+        el.addEventListener("transitionend", clear);
       });
     }
     prevRects.current = next;
-  }, [pinnedIds, sizes]);
+  }, [pinnedIds, sizes, motionEnabled]);
 
   function handleUnpin(id: string) {
-    if (reduceMotionRef.current) {
+    if (!motionEnabled) {
       onUnpin(id);
       return;
     }
@@ -170,8 +162,6 @@ export function ExpandingBoard({
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
             event.preventDefault();
-            const id = event.dataTransfer.getData("text/plain");
-            if (id) onReorderPinned(id, null);
             setDragId(null);
           }}
         >
@@ -207,58 +197,51 @@ export function ExpandingBoard({
               </DropTarget>
             );
           })}
+          {dragId !== null && pinned.length > 0 ? (
+            <EndDropZone onReorderPinned={onReorderPinned} onDone={() => setDragId(null)} />
+          ) : null}
         </div>
       </section>
+    </div>
+  );
+}
 
-      {secondary.length > 0 ? (
-        <section aria-labelledby="secondary-widgets">
-          <h2
-            id="secondary-widgets"
-            className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-white/45"
-          >
-            {secondaryLabel}
-          </h2>
-          <div
-            className="launcher-strip"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              const id = event.dataTransfer.getData("text/plain");
-              if (id) handleUnpin(id);
-              setDragId(null);
-            }}
-          >
-            {secondary.map((card) => (
-              <button
-                key={card.id}
-                type="button"
-                draggable
-                onDragStart={(event) => {
-                  event.dataTransfer.setData("text/plain", card.id);
-                  setDragId(card.id);
-                }}
-                onDragEnd={() => setDragId(null)}
-                onClick={() => onReorderPinned(card.id, null)}
-                className="launcher-item group liquid-btn"
-              >
-                <span
-                  className="h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: card.accent }}
-                />
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="flex items-center gap-2">
-                    <span className="block text-sm font-medium">{card.title}</span>
-                    <Pin className="h-3 w-3 shrink-0 text-white/30 group-hover:text-emerald-300" />
-                  </span>
-                  <span className="mt-0.5 block text-xs text-white/50">
-                    {card.kicker}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
+function EndDropZone({
+  onReorderPinned,
+  onDone,
+}: {
+  onReorderPinned: (activeId: string, beforeId: string | null) => void;
+  onDone: () => void;
+}) {
+  const [hover, setHover] = useState(false);
+  return (
+    <div
+      data-drop-end="true"
+      aria-hidden="true"
+      className={`col-span-full flex h-16 items-center justify-center rounded-2xl border border-dashed text-xs transition ${
+        hover
+          ? "border-emerald-400/60 bg-emerald-400/10 text-emerald-200"
+          : "border-white/12 text-white/35"
+      }`}
+      onDragOver={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setHover(true);
+      }}
+      onDragLeave={(event) => {
+        event.stopPropagation();
+        setHover(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = event.dataTransfer.getData("text/plain");
+        if (id) onReorderPinned(id, null);
+        setHover(false);
+        onDone();
+      }}
+    >
+      Drop here to move to the end
     </div>
   );
 }
@@ -279,27 +262,42 @@ function DropTarget({
   innerRef?: (el: HTMLDivElement | null) => void;
 }) {
   const [hover, setHover] = useState(false);
+  const enterDepth = useRef(0);
+
   return (
     <div
       ref={innerRef}
       data-grid-size={gridSize}
       className={`relative ${gridSize === "full" ? "col-span-full" : ""} ${
         gridSize === "wide" ? "min-[760px]:col-span-2" : ""
-      } ${hover && active ? "-translate-y-1" : ""}`}
+      } ${hover && active ? "rounded-[22px] ring-2 ring-emerald-400/45 ring-offset-2 ring-offset-transparent" : ""}`}
+      onDragEnter={(event) => {
+        event.stopPropagation();
+        if (!active) return;
+        enterDepth.current += 1;
+        setHover(true);
+      }}
       onDragOver={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         if (active) setHover(true);
       }}
-      onDragLeave={() => setHover(false)}
+      onDragLeave={(event) => {
+        event.stopPropagation();
+        enterDepth.current = Math.max(0, enterDepth.current - 1);
+        if (enterDepth.current === 0) setHover(false);
+      }}
       onDrop={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         const id = event.dataTransfer.getData("text/plain");
         if (id) onDropBefore(id, beforeId);
+        enterDepth.current = 0;
         setHover(false);
       }}
     >
       {hover && active ? (
-        <div className="absolute -top-3 left-0 right-0 h-1 rounded-full bg-emerald-400/60" />
+        <div className="absolute -top-3 left-0 right-0 h-1 rounded-full bg-emerald-400/70" />
       ) : null}
       {children}
     </div>

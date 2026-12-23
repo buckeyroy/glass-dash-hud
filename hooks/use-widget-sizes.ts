@@ -58,7 +58,15 @@ class SizeStore {
     if ((this.sizes[id] ?? "normal") === size) return;
     const next = { ...this.sizes };
     if (size === "normal") delete next[id];
-    else next[id] = size;
+    else {
+      // Only one tile can be full screen at a time.
+      if (size === "full") {
+        for (const [otherId, otherSize] of Object.entries(next)) {
+          if (otherId !== id && otherSize === "full") delete next[otherId];
+        }
+      }
+      next[id] = size;
+    }
     this.sizes = next;
     writeStoredValue(this.key, JSON.stringify(next));
     this.notify();

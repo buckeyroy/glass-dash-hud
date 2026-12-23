@@ -19,14 +19,7 @@ export type WhatsAppConfig = {
   accessToken: string;
 };
 
-declare const Netlify: {
-  env: { get(key: string): string | undefined };
-} | undefined;
-
 function env(key: string): string | undefined {
-  if (typeof Netlify !== "undefined" && Netlify.env) {
-    return Netlify.env.get(key);
-  }
   return process.env[key];
 }
 

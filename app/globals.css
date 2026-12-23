@@ -245,16 +245,6 @@
     0 10px 26px rgba(16, 185, 129, 0.18);
 }
 
-:root:not([data-liquid="off"]) .launcher-item {
-  background:
-    linear-gradient(rgba(30, 64, 175, 0.1), rgba(30, 64, 175, 0.1)) padding-box,
-    var(--lg-edge) border-box;
-  border: 1px solid transparent;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 12px 26px rgba(2, 8, 23, 0.32);
-}
-
 /* Floating glass bars (address bar, mobile rail). */
 :root:not([data-liquid="off"]) .liquid-bar {
   background:
@@ -544,68 +534,6 @@
   }
 }
 
-.launcher-strip {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
-}
-
-@media (min-width: 700px) {
-  .launcher-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.launcher-item {
-  display: flex;
-  min-height: 76px;
-  align-items: center;
-  gap: 0.8rem;
-  border-radius: 18px;
-  padding: 0.9rem 1rem;
-  text-align: left;
-  background: rgba(30, 64, 175, 0.08);
-  border: 1px solid rgba(125, 211, 252, 0.12);
-  box-shadow: 0 12px 26px rgba(2, 8, 23, 0.32);
-  transition:
-    background 180ms ease,
-    border-color 180ms ease;
-}
-
-.launcher-item:hover {
-  background: rgba(16, 185, 129, 0.1);
-  border-color: rgba(52, 211, 153, 0.22);
-}
-
-.focused-workspace {
-  position: relative;
-  min-height: min(660px, calc(100vh - 260px));
-}
-
-.focused-workspace .expand-card[data-state="front"] {
-  min-height: min(660px, calc(100vh - 260px));
-  cursor: default;
-  animation: widget-expand 380ms cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow:
-    0 32px 74px rgba(2, 8, 23, 0.66),
-    0 12px 30px rgba(16, 185, 129, 0.14);
-}
-
-.focused-workspace .expand-card[data-state="front"] .expand-card-body {
-  max-height: none;
-}
-
-@keyframes widget-expand {
-  from {
-    opacity: 0.65;
-    transform: scale(0.96) translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
 .board-slide {
   animation: board-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -665,8 +593,7 @@
   }
 
   .expand-card,
-  .expand-card[data-state="idle"]:hover,
-  .focused-workspace .expand-card[data-state="front"] {
+  .expand-card[data-state="idle"]:hover {
     animation: none;
     transition: none;
     transform: none;

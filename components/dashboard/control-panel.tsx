@@ -126,11 +126,33 @@ export function ControlPanel() {
 
   const boardId = boardIdFor(panel);
   const board = BOARD_CONFIG[boardId];
-  const { order, reorderPinned } = useWidgetOrder(
+  const { order, reorderPinned, unpin } = useWidgetOrder(
     board.orderKey,
     board.allIds,
     board.defaultPinned
   );
+  const [closedDockHover, setClosedDockHover] = useState(false);
+  const closedDockDepth = useRef(0);
+
+  function onClosedDockDragEnter(event: React.DragEvent) {
+    if (!event.dataTransfer.types.includes("text/plain")) return;
+    closedDockDepth.current += 1;
+    setClosedDockHover(true);
+  }
+
+  function onClosedDockDragLeave() {
+    closedDockDepth.current = Math.max(0, closedDockDepth.current - 1);
+    if (closedDockDepth.current === 0) setClosedDockHover(false);
+  }
+
+  function onClosedDockDrop(event: React.DragEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    const id = event.dataTransfer.getData("text/plain");
+    closedDockDepth.current = 0;
+    setClosedDockHover(false);
+    if (id && board.labels[id]) unpin(id);
+  }
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -377,21 +399,50 @@ export function ControlPanel() {
               })}
             </div>
 
-            {closedTiles.length > 0 ? (
-              <div className="mt-5 border-t border-white/8 pt-4">
-                <p
-                  className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
-                    sidebarCollapsed ? "sr-only" : ""
-                  }`}
-                >
-                  Closed tiles
-                </p>
-                <div className="mt-2 space-y-1">
-                  {closedTiles.map((tile) => (
+            <div
+              data-closed-dock="true"
+              className={`mt-5 rounded-2xl border-t border-white/8 pt-4 transition ${
+                closedDockHover
+                  ? "bg-emerald-400/10 px-2 ring-2 ring-emerald-400/45"
+                  : ""
+              }`}
+              onDragEnter={onClosedDockDragEnter}
+              onDragOver={(event) => {
+                event.preventDefault();
+                if (event.dataTransfer.types.includes("text/plain")) {
+                  setClosedDockHover(true);
+                }
+              }}
+              onDragLeave={onClosedDockDragLeave}
+              onDrop={onClosedDockDrop}
+            >
+              <p
+                className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
+                  sidebarCollapsed ? "sr-only" : ""
+                }`}
+              >
+                Closed tiles
+              </p>
+              <div className="mt-2 space-y-1">
+                {closedTiles.length === 0 ? (
+                  <p
+                    className={`px-3 py-2 text-xs text-white/35 ${
+                      sidebarCollapsed ? "hidden" : ""
+                    }`}
+                  >
+                    Drag a tile here to close it.
+                  </p>
+                ) : (
+                  closedTiles.map((tile) => (
                     <button
                       key={`closed-${tile.id}`}
                       type="button"
-                      title={`Restore ${tile.label} to the board`}
+                      draggable
+                      title={`Drag to the board or click to restore ${tile.label}`}
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData("text/plain", tile.id);
+                        event.dataTransfer.effectAllowed = "move";
+                      }}
                       onClick={() => restoreClosedTile(tile.id)}
                       className={`liquid-btn flex w-full items-center rounded-xl py-2 text-left text-sm text-white/50 transition hover:bg-white/6 hover:text-white ${
                         sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
@@ -412,10 +463,10 @@ export function ControlPanel() {
                         <span className="text-xs text-emerald-300/70">+</span>
                       ) : null}
                     </button>
-                  ))}
-                </div>
+                  ))
+                )}
               </div>
-            ) : null}
+            </div>
           </nav>
 
           <div

@@ -20,6 +20,7 @@ const SYSTEM_ACCENTS: Record<Exclude<SystemView, "home">, string> = {
 };
 
 function reportSystemCounts(metrics: ReturnType<typeof useMetrics>) {
+  // The bridge is mounted once in ControlPanel; reporting lives here only.
   reportWidgetCount("cpu", Math.round(metrics.cpu));
   reportWidgetCount(
     "ram",
@@ -53,10 +54,6 @@ export function SystemHome() {
     BOARD_CONFIG.system.defaultPinned
   );
 
-  useEffect(() => {
-    reportSystemCounts(metrics);
-  }, [metrics]);
-
   const cards = useMemo<BoardCard[]>(() => {
     return SYSTEM_MONITORS.map((monitor) => ({
       id: monitor.id,
@@ -78,10 +75,8 @@ export function SystemHome() {
       cards={cards}
       sizesKey={BOARD_CONFIG.system.sizesKey}
       pinnedIds={order.pinned}
-      unpinnedIds={order.unpinned}
       onReorderPinned={reorderPinned}
       onUnpin={unpin}
-      secondaryLabel="More monitors"
     />
   );
 }

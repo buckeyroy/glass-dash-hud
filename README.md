@@ -15,7 +15,7 @@ Each widget exposes a quiet online status and manual refresh action. Tiles can b
 - **Prime Shopping** — Amazon search, deals, and department shortcuts
 - **Incoming mail** — IMAP inbox (`/api/email`)
 - **Hacker News** — live top 5 story headlines (`/api/hacker-news`)
-- **News RSS** — BBC World, 5 headlines (`/api/rss`)
+- **News RSS** — world headlines from your active sources (`/api/news-sources`)
 - **Tasks** — local to-do list persisted in the browser
 - **Google Cloud** — project listing via service account (`/api/gcloud`)
 - **Dropbox** — root folder listing via access token (`/api/dropbox`)
@@ -48,7 +48,7 @@ Values update every second from a local mock host (this is a browser desk, not a
 ## Navigation
 
 - **Command palette** — press `Cmd+K` / `Ctrl+K` to jump to any workspace, app, AI tool, system monitor, or bookmark
-- **Drag-and-drop** — drag the grip handle on a primary widget to reorder; drop on the launcher strip to unpin; click the pin icon on a launcher item to pin it back
+- **Drag-and-drop** — drag a primary widget onto another to reorder before it; drag it onto the sidebar's Closed tiles dock to unpin; drag a closed tile back onto the board to pin it
 - **Mobile** — below the `lg` breakpoint the workspace switcher becomes a floating bottom rail and the main area keeps a single-column widget stack
 - **News ticker** — scrolling headline banner across the top of each workspace, with pause and refresh controls
 

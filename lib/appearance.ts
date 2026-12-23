@@ -21,8 +21,6 @@ export type Appearance = {
   buttonShape: ButtonShape;
   iconWeight: IconWeight;
   floatingSidebar: boolean;
-  floatingAddressBar: boolean;
-  addressBarWidth: number;
   sidebarWidth: number;
   fontFamily: string;
   fontColor: string;
@@ -108,8 +106,6 @@ export const DEFAULT_APPEARANCE: Appearance = {
   buttonShape: "pill",
   iconWeight: "regular",
   floatingSidebar: false,
-  floatingAddressBar: false,
-  addressBarWidth: 720,
   sidebarWidth: 232,
   fontFamily: "sans",
   fontColor: "#ffffff",
@@ -223,15 +219,6 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       typeof value.floatingSidebar === "boolean"
         ? value.floatingSidebar
         : DEFAULT_APPEARANCE.floatingSidebar,
-    floatingAddressBar:
-      typeof value.floatingAddressBar === "boolean"
-        ? value.floatingAddressBar
-        : DEFAULT_APPEARANCE.floatingAddressBar,
-    addressBarWidth: clamp(
-      Math.round(value.addressBarWidth ?? DEFAULT_APPEARANCE.addressBarWidth),
-      360,
-      1100
-    ),
     sidebarWidth: clamp(
       Math.round(value.sidebarWidth ?? DEFAULT_APPEARANCE.sidebarWidth),
       190,
