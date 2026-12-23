@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,9 +9,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Apex — Control Panel",
-  description:
-    "Glass control panel for email, Google Cloud, Dropbox, WhatsApp, Hugging Face, news RSS, and Hacker News.",
+  title: `${APP_NAME} — Control Panel`,
+  description: APP_DESCRIPTION,
 };
 
 export default function RootLayout({

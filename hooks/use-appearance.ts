@@ -10,8 +10,9 @@ import {
   readAppearance,
   type Appearance,
 } from "@/lib/appearance";
+import { readStoredValue } from "@/lib/storage";
 
-const CHANGE_EVENT = "apex-appearance";
+const CHANGE_EVENT = "hud-appearance";
 
 function subscribe(onStoreChange: () => void) {
   window.addEventListener("storage", onStoreChange);
@@ -23,7 +24,9 @@ function subscribe(onStoreChange: () => void) {
 }
 
 function getSnapshot() {
-  return window.localStorage.getItem(APPEARANCE_KEY) ?? JSON.stringify(DEFAULT_APPEARANCE);
+  return (
+    readStoredValue(APPEARANCE_KEY) ?? JSON.stringify(DEFAULT_APPEARANCE)
+  );
 }
 
 function getServerSnapshot() {

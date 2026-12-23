@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { readStoredValue, writeStoredValue } from "@/lib/storage";
 
 export type Task = {
   id: string;
@@ -9,15 +10,14 @@ export type Task = {
   createdAt: number;
 };
 
-const TASKS_KEY = "apex-tasks-v1";
-const CHANGE_EVENT = "apex-tasks-change";
+const TASKS_KEY = "hud-tasks-v1";
+const CHANGE_EVENT = "hud-tasks-change";
 const EMPTY_TASKS: Task[] = [];
 
 function readTasks(): Task[] {
-  if (typeof window === "undefined") return EMPTY_TASKS;
+  const raw = readStoredValue(TASKS_KEY);
+  if (!raw) return EMPTY_TASKS;
   try {
-    const raw = window.localStorage.getItem(TASKS_KEY);
-    if (!raw) return EMPTY_TASKS;
     const parsed = JSON.parse(raw) as unknown[];
     if (!Array.isArray(parsed)) return EMPTY_TASKS;
     return parsed.filter(
@@ -70,9 +70,7 @@ class TasksStore {
   setTasks(next: Task[]) {
     if (isEqual(this.tasks, next)) return;
     this.tasks = next;
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(TASKS_KEY, JSON.stringify(next));
-    }
+    writeStoredValue(TASKS_KEY, JSON.stringify(next));
     this.notify();
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event(CHANGE_EVENT));

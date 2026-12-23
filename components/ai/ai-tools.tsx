@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { useRemoteJson } from "@/hooks/use-remote-json";
 import { useWebLlm } from "@/hooks/use-webllm";
 import { WEB_LLM_CHOICES } from "@/lib/ai-tools";
+import { APP_NAME } from "@/lib/brand";
 import type { HubCard } from "@/lib/hf-hub";
+import { readStoredValue, writeStoredValue } from "@/lib/storage";
 import {
   AppShell,
   RowLink,
@@ -14,6 +16,8 @@ import {
 } from "@/components/apps/shared";
 
 type CardResponse = { items: HubCard[] };
+
+const WEBLLM_MODEL_KEY = "hud-webllm";
 
 function CardFeed({
   title,
@@ -54,15 +58,13 @@ export function WebLlmTool() {
   const models = WEB_LLM_CHOICES.filter((m) => m.runtime === "WebLLM");
   const [selected, setSelected] = useState(() => {
     if (typeof window === "undefined") return models[0].id;
-    return window.localStorage.getItem("apex-webllm") ?? models[0].id;
+    return readStoredValue(WEBLLM_MODEL_KEY) ?? models[0].id;
   });
   const [draft, setDraft] = useState("");
 
   function choose(id: string) {
     setSelected(id);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("apex-webllm", id);
-    }
+    writeStoredValue(WEBLLM_MODEL_KEY, id);
   }
 
   const busy = status === "loading" || status === "generating";
@@ -242,7 +244,7 @@ export function ToolsTool() {
 }
 
 export function TtsTool() {
-  const [phrase, setPhrase] = useState("Apex control panel is ready.");
+  const [phrase, setPhrase] = useState(`${APP_NAME} control panel is ready.`);
   const [speechError, setSpeechError] = useState<string | null>(null);
   const { data, error, loading } = useRemoteJson<CardResponse>("/api/hf-tts");
 

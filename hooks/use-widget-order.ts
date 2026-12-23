@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { readStoredValue, writeStoredValue } from "@/lib/storage";
 
 export type WidgetOrder = {
   pinned: string[];
@@ -58,8 +59,8 @@ class OrderStore {
         unpinned: this.allIds.filter((id) => !this.defaultPinned.includes(id)),
       };
     }
+    const raw = readStoredValue(this.key);
     try {
-      const raw = window.localStorage.getItem(this.key);
       return normalizeOrder(
         raw ? (JSON.parse(raw) as Partial<WidgetOrder>) : {},
         this.allIds,
@@ -81,9 +82,7 @@ class OrderStore {
     const normalized = normalizeOrder(next, this.allIds, this.defaultPinned);
     if (this.isEqual(normalized)) return;
     this.order = normalized;
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(this.key, JSON.stringify(normalized));
-    }
+    writeStoredValue(this.key, JSON.stringify(normalized));
     this.notify();
   }
 

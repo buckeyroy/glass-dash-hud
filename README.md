@@ -1,4 +1,4 @@
-# Apex — Modular Control Panel
+# HUD Dash — Modular Control Panel
 
 A glassmorphic React control surface with **Apps**, **AI**, **Browser**, and **System** workspaces. One full-height sidebar handles all workspace and app navigation; its toggle collapses labels into a compact icon rail. Each home shows primary widgets and keeps secondary tools in a quiet launcher strip.
 
@@ -59,6 +59,10 @@ Values update every second from a local mock host (this is a browser desk, not a
 - **Command palette** — press `Cmd+K` / `Ctrl+K` to jump to any workspace, app, AI tool, system monitor, or bookmark
 - **Drag-and-drop** — drag the grip handle on a primary widget to reorder; drop on the launcher strip to unpin; click the pin icon on a launcher item to pin it back
 - **Mobile** — below the `lg` breakpoint the workspace switcher becomes a floating bottom rail and the main area keeps a single-column widget stack
+
+## Renamed from Apex
+
+HUD Dash was previously named Apex dashboard. Browser storage moved to `hud-*` keys; older `apex-*` values are read as a fallback so existing appearance, layout, tasks, and feed preferences carry over.
 
 ## Deploying
 

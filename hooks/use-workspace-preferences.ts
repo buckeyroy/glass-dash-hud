@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { readStoredValue } from "@/lib/storage";
 import {
   DEFAULT_WORKSPACE_PREFERENCES,
   parseWorkspacePreferences,
@@ -10,7 +11,7 @@ import {
   type WorkspacePreferences,
 } from "@/lib/workspace-preferences";
 
-const CHANGE_EVENT = "apex-workspace";
+const CHANGE_EVENT = "hud-workspace";
 const DEFAULT_SNAPSHOT = JSON.stringify(DEFAULT_WORKSPACE_PREFERENCES);
 
 function subscribe(onStoreChange: () => void) {
@@ -23,7 +24,7 @@ function subscribe(onStoreChange: () => void) {
 }
 
 function getSnapshot() {
-  return window.localStorage.getItem(WORKSPACE_PREFERENCES_KEY) ?? DEFAULT_SNAPSHOT;
+  return readStoredValue(WORKSPACE_PREFERENCES_KEY) ?? DEFAULT_SNAPSHOT;
 }
 
 function getServerSnapshot() {

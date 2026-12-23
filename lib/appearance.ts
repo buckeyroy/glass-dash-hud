@@ -1,3 +1,5 @@
+import { readStoredValue, removeStoredValue, writeStoredValue } from "@/lib/storage";
+
 export type Backdrop = "image" | "gradient" | "custom";
 export type MotionPreset = "off" | "subtle" | "fluid" | "cinematic";
 export type IconSetId = "line" | "duotone" | "filled" | "glyph";
@@ -75,35 +77,21 @@ export const ICON_WEIGHTS: {
   { id: "bold", label: "Bold", blurb: "Confident 2.6px strokes" },
 ];
 
-const BG_IMAGE_KEY = "apex-bg-image-v1";
+const BG_IMAGE_KEY = "hud-bg-image-v1";
 
 export function readBgImage(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(BG_IMAGE_KEY);
-  } catch {
-    return null;
-  }
+  return readStoredValue(BG_IMAGE_KEY);
 }
 
 export function writeBgImage(dataUrl: string): boolean {
-  try {
-    window.localStorage.setItem(BG_IMAGE_KEY, dataUrl);
-    return true;
-  } catch {
-    return false;
-  }
+  return writeStoredValue(BG_IMAGE_KEY, dataUrl);
 }
 
 export function clearBgImage() {
-  try {
-    window.localStorage.removeItem(BG_IMAGE_KEY);
-  } catch {
-    // ignore
-  }
+  removeStoredValue(BG_IMAGE_KEY);
 }
 
-export const APPEARANCE_KEY = "apex-appearance-v4";
+export const APPEARANCE_KEY = "hud-appearance-v4";
 
 export const DEFAULT_APPEARANCE: Appearance = {
   tint: "#102337",
@@ -262,10 +250,9 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
 }
 
 export function readAppearance(): Appearance {
-  if (typeof window === "undefined") return DEFAULT_APPEARANCE;
+  const raw = readStoredValue(APPEARANCE_KEY);
+  if (!raw) return DEFAULT_APPEARANCE;
   try {
-    const raw = window.localStorage.getItem(APPEARANCE_KEY);
-    if (!raw) return DEFAULT_APPEARANCE;
     return clampAppearance(JSON.parse(raw) as Partial<Appearance>);
   } catch {
     return DEFAULT_APPEARANCE;
@@ -300,6 +287,6 @@ export function applyAppearance(appearance: Appearance) {
 }
 
 export function persistAppearance(appearance: Appearance) {
-  window.localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
+  writeStoredValue(APPEARANCE_KEY, JSON.stringify(appearance));
   applyAppearance(appearance);
 }

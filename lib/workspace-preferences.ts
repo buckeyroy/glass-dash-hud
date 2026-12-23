@@ -1,3 +1,4 @@
+import { readStoredValue, writeStoredValue } from "@/lib/storage";
 import type { AiToolId, PanelId } from "@/lib/ai-tools";
 import { APPS, type AppId } from "@/lib/apps";
 import type { SystemView } from "@/lib/system-monitors";
@@ -10,7 +11,7 @@ export type WorkspacePreferences = {
   sidebarCollapsed: boolean;
 };
 
-export const WORKSPACE_PREFERENCES_KEY = "apex-workspace-v1";
+export const WORKSPACE_PREFERENCES_KEY = "hud-workspace-v1";
 
 export const DEFAULT_WORKSPACE_PREFERENCES: WorkspacePreferences = {
   panel: "apps",
@@ -77,10 +78,9 @@ export function parseWorkspacePreferences(
 }
 
 export function readWorkspacePreferences(): WorkspacePreferences {
-  if (typeof window === "undefined") return DEFAULT_WORKSPACE_PREFERENCES;
+  const raw = readStoredValue(WORKSPACE_PREFERENCES_KEY);
+  if (!raw) return DEFAULT_WORKSPACE_PREFERENCES;
   try {
-    const raw = window.localStorage.getItem(WORKSPACE_PREFERENCES_KEY);
-    if (!raw) return DEFAULT_WORKSPACE_PREFERENCES;
     return parseWorkspacePreferences(JSON.parse(raw) as unknown);
   } catch {
     return DEFAULT_WORKSPACE_PREFERENCES;
@@ -90,7 +90,7 @@ export function readWorkspacePreferences(): WorkspacePreferences {
 export function persistWorkspacePreferences(
   preferences: WorkspacePreferences
 ) {
-  window.localStorage.setItem(
+  writeStoredValue(
     WORKSPACE_PREFERENCES_KEY,
     JSON.stringify(preferences)
   );

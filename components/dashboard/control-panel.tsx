@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { APPS, type AppId } from "@/lib/apps";
+import { APP_MARK, APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { AI_TOOLS, type AiToolId, type PanelId } from "@/lib/ai-tools";
 import { AppStage } from "@/components/apps/app-stage";
 import { AiHome, AppsHome } from "@/components/apps/home-lists";
@@ -289,12 +290,12 @@ export function ControlPanel() {
               sidebarCollapsed ? "flex-col gap-3" : "gap-3 px-2"
             }`}
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-400 font-bold text-emerald-950 shadow-[0_8px_24px_rgba(52,211,153,0.24)]">
-              A
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-400 text-xs font-bold tracking-tight text-emerald-950 shadow-[0_8px_24px_rgba(52,211,153,0.24)]">
+              {APP_MARK}
             </span>
             <div className={sidebarCollapsed ? "hidden" : ""}>
-              <p className="font-semibold">Apex</p>
-              <p className="text-xs text-white/45">Control desk</p>
+              <p className="font-semibold">{APP_NAME}</p>
+              <p className="text-xs text-white/45">{APP_TAGLINE}</p>
             </div>
             <button
               type="button"
