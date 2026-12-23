@@ -25,6 +25,7 @@ const PANELS: readonly PanelId[] = ["apps", "ai", "system"];
 const SYSTEM_VIEWS: readonly SystemView[] = [
   "home",
   "cpu",
+  "gpu",
   "ram",
   "disk",
   "network",
@@ -38,6 +39,7 @@ const AI_VIEWS: readonly AiToolId[] = [
   "webllm",
   "hfnews",
   "spaces",
+  "hfchat",
   "tools",
   "tts",
 ];

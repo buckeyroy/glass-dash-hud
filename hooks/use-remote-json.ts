@@ -8,7 +8,11 @@ type RemoteState<T> = {
   error: string | null;
 };
 
-export function useRemoteJson<T>(url: string | null, refreshKey = 0) {
+export function useRemoteJson<T>(
+  url: string | null,
+  refreshKey = 0,
+  authToken = ""
+) {
   const [state, setState] = useState<RemoteState<T>>({
     url: null,
     data: null,
@@ -19,8 +23,11 @@ export function useRemoteJson<T>(url: string | null, refreshKey = 0) {
     if (!url) return;
     let cancelled = false;
     const controller = new AbortController();
+    const headers: Record<string, string> = authToken
+      ? { Authorization: `Bearer ${authToken}` }
+      : {};
 
-    fetch(url, { signal: controller.signal })
+    fetch(url, { headers, signal: controller.signal })
       .then(async (res) => {
         const body = (await res.json()) as T & { error?: string };
         if (!res.ok) {
@@ -45,7 +52,7 @@ export function useRemoteJson<T>(url: string | null, refreshKey = 0) {
       cancelled = true;
       controller.abort();
     };
-  }, [refreshKey, url]);
+  }, [authToken, refreshKey, url]);
 
   return {
     data: state.url === url ? state.data : null,

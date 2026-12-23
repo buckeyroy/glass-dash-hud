@@ -45,3 +45,43 @@ export function useHfWindow() {
 
   return { spaceId, open, close };
 }
+
+let currentChat = false;
+const chatListeners = new Set<() => void>();
+
+function subscribeChat(listener: () => void) {
+  chatListeners.add(listener);
+  return () => {
+    chatListeners.delete(listener);
+  };
+}
+
+function getChatSnapshot() {
+  return currentChat;
+}
+
+function getChatServerSnapshot() {
+  return false;
+}
+
+export function useHfChatWindow() {
+  const open = useSyncExternalStore(
+    subscribeChat,
+    getChatSnapshot,
+    getChatServerSnapshot
+  );
+
+  const show = useCallback(() => {
+    if (currentChat) return;
+    currentChat = true;
+    chatListeners.forEach((listener) => listener());
+  }, []);
+
+  const close = useCallback(() => {
+    if (!currentChat) return;
+    currentChat = false;
+    chatListeners.forEach((listener) => listener());
+  }, []);
+
+  return { open, show, close };
+}

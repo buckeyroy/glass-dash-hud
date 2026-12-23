@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { ExternalLink, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useMediaWindow } from "@/hooks/use-media-window";
 import { useRemoteJson } from "@/hooks/use-remote-json";
 import { AppShell, StatusLine } from "@/components/apps/shared";
 import { reportWidgetCount } from "@/components/widget-counts";
@@ -20,14 +21,20 @@ const QUICK_LINKS = [
   { label: "Subscriptions", href: "https://www.youtube.com/feed/subscriptions" },
 ];
 
-function VideoRow({ video }: { video: YouTubeVideo }) {
+function VideoRow({
+  video,
+  onPlay,
+}: {
+  video: YouTubeVideo;
+  onPlay: (video: YouTubeVideo) => void;
+}) {
   return (
-    <li>
-      <a
-        href={video.url}
-        target="_blank"
-        rel="noreferrer"
-        className="glass-subtle flex items-start gap-3 rounded-2xl p-2.5 transition hover:bg-white/10"
+    <li className="glass-subtle flex items-center gap-1 rounded-2xl pr-2 transition hover:bg-white/10">
+      <button
+        type="button"
+        title="Play in floating window"
+        onClick={() => onPlay(video)}
+        className="flex min-w-0 flex-1 items-start gap-3 rounded-2xl p-2.5 text-left"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -48,6 +55,16 @@ function VideoRow({ video }: { video: YouTubeVideo }) {
             {video.channel}
           </span>
         </span>
+      </button>
+      <a
+        href={video.url}
+        target="_blank"
+        rel="noreferrer"
+        title="Open on YouTube"
+        aria-label={`Open ${video.title} on YouTube`}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/40 transition hover:bg-white/10 hover:text-white"
+      >
+        <ExternalLink className="h-3.5 w-3.5" />
       </a>
     </li>
   );
@@ -64,10 +81,19 @@ export function YouTubeList({
     "/api/youtube",
     refreshKey
   );
+  const { open: openMediaWindow } = useMediaWindow();
   const videos = data?.videos.slice(0, limit ?? data.videos.length) ?? [];
   useEffect(() => {
     reportWidgetCount("youtube", videos.length);
   }, [videos.length]);
+
+  function playFloating(video: YouTubeVideo) {
+    openMediaWindow({
+      videoId: video.id,
+      title: video.title,
+      channel: video.channel,
+    });
+  }
 
   return (
     <>
@@ -79,7 +105,7 @@ export function YouTubeList({
       {videos.length ? (
         <ul className="space-y-2.5">
           {videos.map((video) => (
-            <VideoRow key={video.id} video={video} />
+            <VideoRow key={video.id} video={video} onPlay={playFloating} />
           ))}
         </ul>
       ) : null}

@@ -35,7 +35,7 @@ export const BOARD_CONFIG: Record<BoardId, BoardConfig> = {
     orderKey: "hud-system-widgets-v1",
     sizesKey: "hud-system-widget-sizes-v1",
     allIds: SYSTEM_IDS,
-    defaultPinned: ["cpu", "ram", "disk", "network"],
+    defaultPinned: ["cpu", "gpu", "ram", "disk", "network"],
     labels: Object.fromEntries(
       SYSTEM_MONITORS.map((monitor) => [monitor.id, monitor.label])
     ),

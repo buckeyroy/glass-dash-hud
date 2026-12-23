@@ -8,7 +8,9 @@ import { AI_TOOLS, type AiToolId, type PanelId } from "@/lib/ai-tools";
 import { AppStage } from "@/components/apps/app-stage";
 import { AiHome, AppsHome } from "@/components/apps/home-lists";
 import { AiStage } from "@/components/ai/ai-stage";
+import { HfChatWindow } from "@/components/ai/hf-chat-window";
 import { HfSpaceWindow } from "@/components/ai/hf-space-window";
+import { MediaWindow } from "@/components/floating/media-window";
 import { AddressBar } from "@/components/browser/address-bar";
 import { NewsTicker } from "@/components/apps/news-ticker";
 import { LiquidFX } from "@/components/dashboard/liquid-fx";
@@ -29,10 +31,19 @@ import {
   dashSystemIcon,
   type DashIconName,
 } from "@/components/dashboard/dash-icon";
+import { PanelLeftClose, Plus } from "lucide-react";
 import { SYSTEM_MONITORS } from "@/lib/system-monitors";
 import { BOARD_CONFIG } from "@/lib/boards";
 import { useWidgetOrder } from "@/hooks/use-widget-order";
 import { assertNever } from "@/lib/types";
+import {
+  DOCK_DEPART_EVENT,
+  DOCK_PULSE_EVENT,
+  requestBoardRestoreAll,
+  requestTileCollapse,
+  requestTileRestore,
+  type DockDepartDetail,
+} from "@/lib/board-events";
 
 const WORKSPACES: { id: PanelId; label: string }[] = [
   { id: "apps", label: "Apps" },
@@ -127,13 +138,44 @@ export function ControlPanel() {
 
   const boardId = boardIdFor(panel);
   const board = BOARD_CONFIG[boardId];
-  const { order, reorderPinned, unpin } = useWidgetOrder(
+  const { order, reorderPinned, unpin, togglePinned } = useWidgetOrder(
     board.orderKey,
     board.allIds,
     board.defaultPinned
   );
   const [closedDockHover, setClosedDockHover] = useState(false);
+  const [closedDockPulse, setClosedDockPulse] = useState(false);
+  const [closedDockInFlight, setClosedDockInFlight] = useState(false);
   const closedDockDepth = useRef(0);
+
+  useEffect(() => {
+    let timer = 0;
+    function onPulse() {
+      setClosedDockPulse(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setClosedDockPulse(false), 420);
+    }
+    window.addEventListener(DOCK_PULSE_EVENT, onPulse);
+    return () => {
+      window.removeEventListener(DOCK_PULSE_EVENT, onPulse);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    let timer = 0;
+    function onDepart(event: Event) {
+      const duration = (event as CustomEvent<DockDepartDetail>).detail?.durationMs ?? 0;
+      setClosedDockInFlight(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setClosedDockInFlight(false), Math.max(120, duration));
+    }
+    window.addEventListener(DOCK_DEPART_EVENT, onDepart);
+    return () => {
+      window.removeEventListener(DOCK_DEPART_EVENT, onDepart);
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   function onClosedDockDragEnter(event: React.DragEvent) {
     if (!event.dataTransfer.types.includes("text/plain")) return;
@@ -179,9 +221,17 @@ export function ControlPanel() {
   }
 
   function restoreClosedTile(id: string) {
-    reorderPinned(id, null);
-    if (panel === "apps") updateWorkspace({ appView: "home" });
-    if (panel === "ai") updateWorkspace({ aiView: "home" });
+    if (panel === "apps" && appView !== "home") updateWorkspace({ appView: "home" });
+    if (panel === "ai" && aiView !== "home") updateWorkspace({ aiView: "home" });
+    if (!requestTileRestore(id)) reorderPinned(id, null);
+  }
+
+  function restoreAllClosedTiles() {
+    if (panel === "apps" && appView !== "home") updateWorkspace({ appView: "home" });
+    if (panel === "ai" && aiView !== "home") updateWorkspace({ aiView: "home" });
+    if (!requestBoardRestoreAll()) {
+      order.unpinned.slice().forEach((id) => reorderPinned(id, null));
+    }
   }
 
   function handleCommandAction(action: CommandAction) {
@@ -237,12 +287,33 @@ export function ControlPanel() {
     "relative flex min-h-screen w-full items-center justify-center px-3 py-4 sm:px-8";
 
   function onSidebarItemClick(id: string) {
-    if (panel === "apps") {
-      setAppView(id as AppId);
+    if (id === "home") {
+      if (panel === "apps") updateWorkspace({ appView: "home" });
+      if (panel === "ai") updateWorkspace({ aiView: "home" });
       return;
     }
-    if (panel === "ai") {
-      setAiView(id as AiToolId);
+    const onBoardHome =
+      panel === "system" ||
+      (panel === "apps" && appView === "home") ||
+      (panel === "ai" && aiView === "home");
+    if (panel === "apps" || panel === "ai" || panel === "system") {
+      // Sidebar tile clicks always operate on the multi-tile board. If the
+      // user is currently on a single full-page app stage, return to the board
+      // first so tiles add/remove alongside one another instead of replacing
+      // the stage.
+      if (!onBoardHome) {
+        updateWorkspace(
+          panel === "apps" ? { appView: "home" } : { aiView: "home" }
+        );
+      }
+      if (order.pinned.includes(id)) {
+        if (!onBoardHome || !requestTileCollapse(id)) unpin(id);
+        return;
+      }
+      if (order.unpinned.includes(id)) {
+        if (!onBoardHome || !requestTileRestore(id)) togglePinned(id);
+        return;
+      }
       return;
     }
     updateWorkspace({ panel: "system" });
@@ -251,6 +322,14 @@ export function ControlPanel() {
   function isSidebarActive(id: string) {
     if (panel === "apps") return appView === id;
     if (panel === "ai") return aiView === id;
+    return false;
+  }
+
+  function isSidebarPinned(id: string) {
+    if (id === "home") return false;
+    if (panel === "apps" || panel === "ai" || panel === "system") {
+      return order.pinned.includes(id);
+    }
     return false;
   }
 
@@ -352,21 +431,35 @@ export function ControlPanel() {
               {sidebarItems.map((item) => {
                 const iconName = sidebarIcon(panel, item.id);
                 const active = isSidebarActive(item.id);
+                const pinned = isSidebarPinned(item.id);
+                const isBoardTile =
+                  panel === "apps" || panel === "ai" || panel === "system";
                 const count = counts[item.id];
+                const title =
+                  item.id === "home"
+                    ? item.label
+                    : isBoardTile
+                      ? pinned
+                        ? `Collapse ${item.label} into the side panel`
+                        : `Add ${item.label} to the board`
+                      : item.label;
                 return (
                   <button
                     key={`${panel}-${item.id}`}
                     type="button"
-                    title={item.label}
+                    title={title}
                     onClick={() => onSidebarItemClick(item.id)}
-                    aria-label={item.label}
+                    aria-label={title}
                     aria-current={active ? "page" : undefined}
+                    aria-pressed={isBoardTile && item.id !== "home" ? pinned : undefined}
                     className={`liquid-btn relative flex w-full items-center rounded-xl py-2.5 text-left text-sm transition ${
                       sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
                     } ${
                       active
                         ? "bg-emerald-400 text-emerald-950"
-                        : "text-white/55 hover:bg-white/6 hover:text-white"
+                        : pinned
+                          ? "bg-emerald-400/10 text-emerald-100 ring-1 ring-emerald-300/20 hover:bg-emerald-400/16"
+                          : "text-white/55 hover:bg-white/6 hover:text-white"
                     }`}
                   >
                     <DashIcon name={iconName} className="h-4 w-4" />
@@ -377,13 +470,31 @@ export function ControlPanel() {
                     >
                       {item.label}
                     </span>
+                    {!sidebarCollapsed && isBoardTile && item.id !== "home" ? (
+                      <span
+                        aria-hidden="true"
+                        className={`shrink-0 rounded-full p-1 transition ${
+                          pinned
+                            ? "bg-emerald-400/20 text-emerald-200"
+                            : "text-white/25 group-hover:text-white/60"
+                        }`}
+                      >
+                        {pinned ? (
+                          <PanelLeftClose className="h-3.5 w-3.5" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                    ) : null}
                     {!sidebarCollapsed && count ? (
                       <Badge
                         variant="secondary"
-                        className={`ml-auto shrink-0 ${
+                        className={`shrink-0 ${
                           active
                             ? "bg-emerald-950/15 text-emerald-950"
-                            : "bg-emerald-400/15 text-emerald-200"
+                            : pinned
+                              ? "bg-emerald-400/15 text-emerald-200"
+                              : "bg-white/8 text-white/60"
                         }`}
                       >
                         {count > 99 ? "99+" : count}
@@ -392,7 +503,9 @@ export function ControlPanel() {
                     {sidebarCollapsed && count ? (
                       <span
                         aria-hidden="true"
-                        className="absolute right-1 top-1 h-2 w-2 rounded-full bg-emerald-400"
+                        className={`absolute right-1 top-1 h-2 w-2 rounded-full ${
+                          pinned ? "bg-emerald-400" : "bg-white/25"
+                        }`}
                       />
                     ) : null}
                   </button>
@@ -402,10 +515,15 @@ export function ControlPanel() {
 
             <div
               data-closed-dock="true"
+              data-dock-in-flight={closedDockInFlight ? "true" : undefined}
               className={`mt-5 rounded-2xl border-t border-white/8 pt-4 transition ${
                 closedDockHover
                   ? "bg-emerald-400/10 px-2 ring-2 ring-emerald-400/45"
-                  : ""
+                  : closedDockPulse
+                    ? "bg-emerald-400/8 px-2 ring-1 ring-emerald-400/35"
+                    : closedDockInFlight
+                      ? "bg-emerald-400/[0.04] ring-1 ring-emerald-300/40"
+                      : ""
               }`}
               onDragEnter={onClosedDockDragEnter}
               onDragOver={(event) => {
@@ -417,13 +535,25 @@ export function ControlPanel() {
               onDragLeave={onClosedDockDragLeave}
               onDrop={onClosedDockDrop}
             >
-              <p
-                className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
-                  sidebarCollapsed ? "sr-only" : ""
-                }`}
-              >
-                Closed tiles
-              </p>
+              <div className="flex items-center justify-between gap-2 px-3">
+                <p
+                  className={`text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
+                    sidebarCollapsed ? "sr-only" : ""
+                  }`}
+                >
+                  Closed tiles
+                </p>
+                {closedTiles.length > 1 && !sidebarCollapsed ? (
+                  <button
+                    type="button"
+                    onClick={restoreAllClosedTiles}
+                    title="Restore every closed tile to the board"
+                    className="liquid-btn rounded-full px-2 py-0.5 text-[11px] font-medium text-emerald-300/80 transition hover:bg-emerald-400/10 hover:text-emerald-200"
+                  >
+                    Restore all
+                  </button>
+                ) : null}
+              </div>
               <div className="mt-2 space-y-1">
                 {closedTiles.length === 0 ? (
                   <p
@@ -530,6 +660,9 @@ export function ControlPanel() {
               {sidebarItems.map((item) => {
                 const iconName = sidebarIcon(panel, item.id);
                 const active = isSidebarActive(item.id);
+                const pinned = isSidebarPinned(item.id);
+                const isBoardTile =
+                  panel === "apps" || panel === "ai" || panel === "system";
                 const count = counts[item.id];
                 return (
                   <button
@@ -539,11 +672,27 @@ export function ControlPanel() {
                     className={`relative flex shrink-0 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${
                       active
                         ? "bg-emerald-400 text-emerald-950"
-                        : "glass-subtle text-white/80"
+                        : pinned
+                          ? "glass-subtle text-emerald-100 ring-1 ring-emerald-300/25"
+                          : "glass-subtle text-white/80"
                     }`}
                   >
                     <DashIcon name={iconName} className="h-4 w-4" />
                     {item.label}
+                    {isBoardTile && item.id !== "home" ? (
+                      <span
+                        aria-hidden="true"
+                        className={`rounded-full p-0.5 ${
+                          pinned ? "text-emerald-200" : "text-white/40"
+                        }`}
+                      >
+                        {pinned ? (
+                          <PanelLeftClose className="h-3 w-3" />
+                        ) : (
+                          <Plus className="h-3 w-3" />
+                        )}
+                      </span>
+                    ) : null}
                     {count ? (
                       <span
                         className={`ml-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${
@@ -561,10 +710,29 @@ export function ControlPanel() {
             </nav>
 
             {closedTiles.length > 0 ? (
-              <div className="mt-4 flex flex-wrap items-center gap-2 lg:hidden">
+              <div
+                data-closed-dock-mobile="true"
+                data-dock-in-flight={closedDockInFlight ? "true" : undefined}
+                className={`mt-4 flex flex-wrap items-center gap-2 transition lg:hidden ${
+                  closedDockPulse
+                    ? "rounded-2xl bg-emerald-400/8 p-2"
+                    : closedDockInFlight
+                      ? "rounded-2xl bg-emerald-400/[0.04] p-2 ring-1 ring-emerald-300/40"
+                      : ""
+                }`}
+              >
                 <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/35">
                   Closed tiles
                 </span>
+                {closedTiles.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={restoreAllClosedTiles}
+                    className="liquid-btn glass-subtle rounded-full px-3 py-1.5 text-xs text-emerald-200 hover:bg-emerald-400/15"
+                  >
+                    Restore all
+                  </button>
+                ) : null}
                 {closedTiles.map((tile) => (
                   <button
                     key={`m-closed-${tile.id}`}
@@ -622,6 +790,8 @@ export function ControlPanel() {
         onAction={handleCommandAction}
       />
       <HfSpaceWindow />
+      <HfChatWindow />
+      <MediaWindow />
     </div>
   );
 }

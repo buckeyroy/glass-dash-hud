@@ -19,6 +19,10 @@ export type WhatsAppConfig = {
   accessToken: string;
 };
 
+export type HuggingFaceConfig = {
+  token: string;
+};
+
 function env(key: string): string | undefined {
   return process.env[key];
 }
@@ -59,6 +63,12 @@ export function readWhatsAppConfig(): WhatsAppConfig | null {
   const accessToken = env("WHATSAPP_ACCESS_TOKEN");
   if (!truthy(phoneNumberId) || !truthy(accessToken)) return null;
   return { phoneNumberId, accessToken };
+}
+
+export function readHuggingFaceConfig(): HuggingFaceConfig | null {
+  const token = env("HF_TOKEN") ?? env("HUGGINGFACE_HUB_TOKEN");
+  if (!truthy(token)) return null;
+  return { token: token.trim() };
 }
 
 export type ConnectionStatus =

@@ -4,6 +4,7 @@ export type AiToolId =
   | "webllm"
   | "hfnews"
   | "spaces"
+  | "hfchat"
   | "tools"
   | "tts";
 
@@ -33,6 +34,11 @@ export const AI_TOOLS: AiToolMeta[] = [
     id: "spaces",
     label: "Spaces",
     blurb: "Open and run Hugging Face Spaces",
+  },
+  {
+    id: "hfchat",
+    label: "HF Chat",
+    blurb: "Chat with Hub models · HF Inference Providers",
   },
   {
     id: "tools",

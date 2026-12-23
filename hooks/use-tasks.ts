@@ -1,7 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { readStoredValue, writeStoredValue } from "@/lib/storage";
+import {
+  createPersistentStore,
+  usePersistentStore,
+} from "@/lib/persistent-store";
 
 export type Task = {
   id: string;
@@ -11,11 +13,9 @@ export type Task = {
 };
 
 const TASKS_KEY = "hud-tasks-v1";
-const CHANGE_EVENT = "hud-tasks-change";
 const EMPTY_TASKS: Task[] = [];
 
-function readTasks(): Task[] {
-  const raw = readStoredValue(TASKS_KEY);
+function parseTasks(raw: string | null): Task[] {
   if (!raw) return EMPTY_TASKS;
   try {
     const parsed = JSON.parse(raw) as unknown[];
@@ -33,7 +33,7 @@ function readTasks(): Task[] {
   }
 }
 
-function isEqual(a: Task[], b: Task[]): boolean {
+function areTasksEqual(a: Task[], b: Task[]): boolean {
   if (a.length !== b.length) return false;
   return a.every(
     (task, i) =>
@@ -44,81 +44,14 @@ function isEqual(a: Task[], b: Task[]): boolean {
   );
 }
 
-class TasksStore {
-  private listeners = new Set<() => void>();
-  private tasks: Task[];
-
-  constructor() {
-    this.tasks = readTasks();
-  }
-
-  subscribe(listener: () => void) {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  }
-
-  private notify() {
-    this.listeners.forEach((listener) => listener());
-  }
-
-  getSnapshot() {
-    return this.tasks;
-  }
-
-  setTasks(next: Task[]) {
-    if (isEqual(this.tasks, next)) return;
-    this.tasks = next;
-    writeStoredValue(TASKS_KEY, JSON.stringify(next));
-    this.notify();
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event(CHANGE_EVENT));
-    }
-  }
-
-  refreshFromStorage() {
-    const next = readTasks();
-    if (isEqual(this.tasks, next)) return;
-    this.tasks = next;
-    this.notify();
-  }
-}
-
-const store = new TasksStore();
-
-function subscribe(onChange: () => void) {
-  const unsubscribe = store.subscribe(onChange);
-
-  function onStorage(event: StorageEvent) {
-    if (event.key === TASKS_KEY) {
-      store.refreshFromStorage();
-    }
-  }
-
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", onStorage);
-    window.addEventListener(CHANGE_EVENT, onChange);
-  }
-  return () => {
-    unsubscribe();
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener(CHANGE_EVENT, onChange);
-    }
-  };
-}
-
-function getSnapshot() {
-  return store.getSnapshot();
-}
-
-function getServerSnapshot() {
-  return EMPTY_TASKS;
-}
+const store = createPersistentStore<Task[]>({
+  key: TASKS_KEY,
+  parse: parseTasks,
+  equals: areTasksEqual,
+});
 
 export function useTasks() {
-  const tasks = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const tasks = usePersistentStore(store, EMPTY_TASKS);
   const pending = tasks.filter((task) => !task.done).length;
 
   function add(text: string) {
@@ -128,11 +61,11 @@ export function useTasks() {
       done: false,
       createdAt: Date.now(),
     };
-    store.setTasks([next, ...tasks]);
+    store.set([next, ...tasks]);
   }
 
   function toggle(id: string) {
-    store.setTasks(
+    store.set(
       tasks.map((task) =>
         task.id === id ? { ...task, done: !task.done } : task
       )
@@ -140,7 +73,7 @@ export function useTasks() {
   }
 
   function remove(id: string) {
-    store.setTasks(tasks.filter((task) => task.id !== id));
+    store.set(tasks.filter((task) => task.id !== id));
   }
 
   return { tasks, pending, add, toggle, remove };

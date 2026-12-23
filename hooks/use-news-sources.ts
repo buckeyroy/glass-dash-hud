@@ -1,17 +1,17 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { readStoredValue, writeStoredValue } from "@/lib/storage";
+import {
+  createPersistentStore,
+  usePersistentStore,
+} from "@/lib/persistent-store";
 import {
   DEFAULT_ACTIVE_SOURCE_IDS,
   NEWS_SOURCES,
 } from "@/lib/news-sources";
 
 const ACTIVE_SOURCES_KEY = "hud-news-active-sources-v1";
-const CHANGE_EVENT = "hud-news-active-sources-change";
 
-function readActiveIds(): string[] {
-  const raw = readStoredValue(ACTIVE_SOURCES_KEY);
+function parseActiveIds(raw: string | null): string[] {
   if (!raw) return DEFAULT_ACTIVE_SOURCE_IDS;
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -26,95 +26,34 @@ function readActiveIds(): string[] {
   }
 }
 
-class ActiveSourcesStore {
-  private ids: string[] = readActiveIds();
-  private listeners = new Set<() => void>();
-
-  subscribe(listener: () => void) {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  }
-
-  private notify() {
-    this.listeners.forEach((listener) => listener());
-  }
-
-  getSnapshot() {
-    return this.ids;
-  }
-
-  refreshFromStorage() {
-    const next = readActiveIds();
-    if (this.areEqual(next)) return;
-    this.ids = next;
-    this.notify();
-  }
-
-  set(ids: string[]) {
-    const valid = new Set(NEWS_SOURCES.map((s) => s.id));
-    const filtered = ids.filter((id) => valid.has(id));
-    const next = filtered.length > 0 ? filtered : DEFAULT_ACTIVE_SOURCE_IDS;
-    if (this.areEqual(next)) return;
-    this.ids = next;
-    writeStoredValue(ACTIVE_SOURCES_KEY, JSON.stringify(next));
-    this.notify();
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event(CHANGE_EVENT));
-    }
-  }
-
-  private areEqual(next: string[]) {
-    if (next.length !== this.ids.length) return false;
-    return next.every((id, i) => id === this.ids[i]);
-  }
+function areIdsEqual(a: string[], b: string[]) {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
 }
 
-const store = new ActiveSourcesStore();
-
-function subscribe(onChange: () => void) {
-  const unsubscribe = store.subscribe(onChange);
-
-  function onStorage(event: StorageEvent) {
-    if (event.key === ACTIVE_SOURCES_KEY) {
-      store.refreshFromStorage();
-    }
-  }
-
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", onStorage);
-    window.addEventListener(CHANGE_EVENT, onChange);
-  }
-  return () => {
-    unsubscribe();
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener(CHANGE_EVENT, onChange);
-    }
-  };
-}
+const store = createPersistentStore<string[]>({
+  key: ACTIVE_SOURCES_KEY,
+  parse: parseActiveIds,
+  equals: areIdsEqual,
+});
 
 export function useNewsSources() {
-  const activeIds = useSyncExternalStore(
-    subscribe,
-    () => store.getSnapshot(),
-    () => DEFAULT_ACTIVE_SOURCE_IDS
-  );
+  const activeIds = usePersistentStore(store, DEFAULT_ACTIVE_SOURCE_IDS);
 
   const activeSet = new Set(activeIds);
   const activeSources = NEWS_SOURCES.filter((source) => activeSet.has(source.id));
 
+  function set(ids: string[]) {
+    const valid = new Set(NEWS_SOURCES.map((s) => s.id));
+    const filtered = ids.filter((id) => valid.has(id));
+    store.set(filtered.length > 0 ? filtered : DEFAULT_ACTIVE_SOURCE_IDS);
+  }
+
   function toggle(id: string) {
-    store.set(
+    set(
       activeSet.has(id)
         ? activeIds.filter((active) => active !== id)
         : [...activeIds, id]
     );
-  }
-
-  function setActive(ids: string[]) {
-    store.set(ids);
   }
 
   function reset() {
@@ -131,7 +70,7 @@ export function useNewsSources() {
     allSources: NEWS_SOURCES,
     isActive: (id: string) => activeSet.has(id),
     toggle,
-    setActive,
+    setActive: set,
     reset,
     selectAll,
   };

@@ -29,6 +29,7 @@ Hugging Face lives here, not on Apps:
 - **Web LLMs** — in-browser WebLLM chat on WebGPU
 - **HF News** — daily papers
 - **Spaces** — search and open Spaces
+- **HF Chat** — chat with Hub models through Hugging Face Inference Providers (`/api/hf-chat`)
 - **Tools** — MCP / tool Spaces
 - **Web TTS** — browser speech plus Hub voices
 
@@ -36,14 +37,15 @@ Hugging Face lives here, not on Apps:
 
 Host monitors on their own workspace:
 
-- **CPU** — load, clock, and temperature with a sparkline
-- **Memory** — used / total RAM
-- **Disk** — storage used
-- **Network** — download and upload
-- **Processes** — top running processes (unpinned by default)
+- **CPU** — CPU model, load, clock, and temperature with a sparkline
+- **GPU** — GPU model, core load, VRAM, temperature, clock, power, and usage graph (pinned by default)
+- **Memory** — used / total RAM, usage graph, and a collapsible top-processes-by-memory list
+- **Disk** — per-drive cards for every connected drive with individual usage meters
+- **Network** — download and upload speeds with a dual-line history graph
+- **Processes** — top running processes with PID, CPU, and memory (unpinned by default)
 - **Uptime** — session timer (unpinned by default)
 
-Values update every second from a local mock host (this is a browser desk, not a real OS agent). Sidebar badges show live load percentages, process count, and uptime hours. Expand a card or pick a monitor from the rail; drag to reorder; drop on the launcher to unpin.
+Values update every second from the local host via `/api/system-metrics`. On Windows, the route starts a background collector (`scripts/system-telemetry.ps1`) that samples PDH performance counters (CPU, GPU engine/VRAM, thermal zones, network and memory), DXGI adapter info, logical drives, and running processes. macOS and Linux use a plain-Node collector (`scripts/system-telemetry-portable.mjs`) built on `ps`, `df`, `vm_stat`/`/proc`, and `nvidia-smi`. Hardware support is vendor-agnostic: Intel and AMD CPUs (PDH `Processor Information` + `Win32_Processor`), and NVIDIA, AMD, and Intel GPUs (DXGI + PDH `GPU Engine`/`GPU Adapter Memory`). On NVIDIA machines, `nvidia-smi` adds GPU temperature, clock, power, and fan speed automatically. On AMD and Intel GPUs, temperature, clock, power, and fan speed fill in when LibreHardwareMonitor or OpenHardwareMonitor is running as admin (WMI `Sensor` bridge); otherwise they show as "Not exposed by &lt;OS&gt;". When the collector is unavailable (production serverless/edge or boot timeout), the dashboard falls back to realistic simulated telemetry. Sidebar badges show live load percentages, process count, and uptime hours. Expand a card or pick a monitor from the rail; drag to reorder; drop on the launcher to unpin.
 
 ## Navigation
 
@@ -70,6 +72,7 @@ Add these environment variables in **Cursor Dashboard → Cloud Agents → Secre
 | Dropbox | `DROPBOX_ACCESS_TOKEN` | Generate at [Dropbox App Console](https://www.dropbox.com/developers/apps). |
 | Google Cloud | `GOOGLE_CLOUD_SERVICE_ACCOUNT_JSON` | Full service-account JSON with `roles/resourcemanager.projectViewer`. |
 | WhatsApp | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN` | Requires Meta Business setup; not yet implemented. |
+| Hugging Face | `HF_TOKEN` (or `HUGGINGFACE_HUB_TOKEN`) | Optional server-side fallback; users can also connect their own account token in the AI panel. |
 
 ## Run
 

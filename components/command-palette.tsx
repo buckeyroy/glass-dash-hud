@@ -15,6 +15,8 @@ import {
   Mail,
   MemoryStick,
   MessageCircle,
+  MessageSquareText,
+  MonitorCog,
   Newspaper,
   Rss,
   Search,
@@ -73,6 +75,7 @@ const AI_ICONS: Record<AiToolId, ComponentType<{ className?: string }>> = {
   webllm: Bot,
   hfnews: Newspaper,
   spaces: AppWindow,
+  hfchat: MessageSquareText,
   tools: Wrench,
   tts: AudioLines,
 };
@@ -85,6 +88,7 @@ const PANEL_ICONS: Record<PanelId, ComponentType<{ className?: string }>> = {
 
 const SYSTEM_ICONS: Record<Exclude<SystemView, "home">, ComponentType<{ className?: string }>> = {
   cpu: Cpu,
+  gpu: MonitorCog,
   ram: MemoryStick,
   disk: HardDrive,
   network: Wifi,

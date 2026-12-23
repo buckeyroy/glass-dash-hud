@@ -75,6 +75,8 @@
   --hover-scale: 1;
   --press-scale: 0.955;
   --hover-wobble: 0deg;
+  /* Subtle overshoot used by the fluid / cinematic motion presets. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --lg-edge-soft: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.28),
@@ -430,6 +432,19 @@
   animation-duration: 180ms;
 }
 
+:root[data-motion="subtle"] .exit-ghost {
+  animation-duration: 180ms;
+}
+
+:root[data-motion="fluid"] .expand-card {
+  transition-timing-function: var(--ease-spring);
+}
+
+:root[data-motion="cinematic"] .exit-ghost {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 :root[data-motion="cinematic"] .expand-card[data-state="idle"]:hover {
   transform: translateY(calc((var(--hover-lift) + 1px) * -1))
     scale(calc(var(--hover-scale) + 0.012));
@@ -437,7 +452,7 @@
 
 :root[data-motion="cinematic"] .expand-card {
   transition:
-    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 520ms var(--ease-spring),
     box-shadow 560ms ease;
 }
 
@@ -641,29 +656,87 @@
   animation: board-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Widget leaving the primary grid (unpinned): fly up, shrink, and fade. */
-@keyframes card-fly-off {
-  from {
+/* Widget leaving the primary grid: a fixed ghost tile flies to the side-rail
+   "Closed tiles" dock using the measured delta from --exit-x/--exit-y. */
+@keyframes ghost-fly-out {
+  0% {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0) scale(1);
   }
-  to {
+  18% {
+    opacity: 0.96;
+    transform: translate3d(
+        calc(var(--exit-x) * 0.14),
+        calc(var(--exit-y) * 0.14 - 6px),
+        0
+      )
+      scale(calc(1 - (1 - var(--exit-scale)) * 0.1));
+  }
+  100% {
     opacity: 0;
-    transform: translateY(-16px) scale(0.9);
+    transform: translate3d(var(--exit-x), var(--exit-y), 0)
+      scale(var(--exit-scale));
   }
 }
 
-/* Higher specificity than the fly-in rule below so the exit wins. */
-.primary-widget-grid .expand-card.is-exiting {
-  animation: card-fly-off 280ms cubic-bezier(0.4, 0, 1, 1) forwards;
-  pointer-events: none;
+.exit-ghost {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  border-top: 3px solid var(--card-accent, rgba(52, 211, 153, 0.8));
+  background: linear-gradient(
+    135deg,
+    rgba(16, 185, 129, 0.24),
+    rgba(15, 23, 42, 0.82)
+  );
+  box-shadow:
+    0 24px 52px rgba(2, 8, 23, 0.62),
+    0 0 0 1px rgba(52, 211, 153, 0.18) inset;
+  backdrop-filter: blur(14px);
+  transform-origin: center center;
+  will-change: transform, opacity;
+  animation: ghost-fly-out 300ms cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
+  animation-delay: var(--exit-delay, 0ms);
 }
 
-/* Widget entering the primary grid (pinned / first paint): gentle rise + fade. */
+.exit-ghost-label {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(236, 253, 245, 0.86);
+  white-space: nowrap;
+}
+
+/* The dock briefly lights up when a collapsed tile lands in it. */
+[data-closed-dock="true"],
+[data-closed-dock-mobile="true"] {
+  transition:
+    background-color 260ms ease,
+    box-shadow 260ms ease,
+    padding 260ms ease;
+}
+
+/* While a collapsed tile's ghost is in flight, the dock keeps a standing
+   outline so the destination of the motion is obvious before landing. */
+[data-closed-dock="true"][data-dock-in-flight="true"],
+[data-closed-dock-mobile="true"][data-dock-in-flight="true"] {
+  background-color: rgba(52, 211, 153, 0.05);
+  box-shadow:
+    0 0 0 1px rgba(110, 231, 183, 0.42),
+    0 0 22px rgba(52, 211, 153, 0.14);
+}
+
+/* Widget entering the primary grid (pinned / first paint): pronounced rise. */
 @keyframes card-fly-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.97);
+    transform: translateY(30px) scale(0.94);
   }
   to {
     opacity: 1;
@@ -672,9 +745,21 @@
 }
 
 /* Only tiles that actually enter the board animate; tiles already on screen
-   keep their hover transform instead of replaying the fly-in. */
+   keep their hover transform instead of replaying the fly-in. Restores that
+   arrive together cascade by their batch index (set via --enter-index). */
 .primary-widget-grid .expand-card.is-entering {
-  animation: card-fly-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: card-fly-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--enter-index, 0) * 42ms);
+}
+
+:root[data-motion="off"] .primary-widget-grid .expand-card.is-entering,
+:root[data-motion="subtle"] .primary-widget-grid .expand-card.is-entering {
+  animation-delay: 0ms;
+}
+
+:root[data-motion="fluid"] .primary-widget-grid .expand-card.is-entering,
+:root[data-motion="cinematic"] .primary-widget-grid .expand-card.is-entering {
+  animation-timing-function: var(--ease-spring);
 }
 
 @keyframes board-in {
@@ -705,8 +790,12 @@
   }
 
   .primary-widget-grid .expand-card,
-  .primary-widget-grid .expand-card.is-entering,
-  .primary-widget-grid .expand-card.is-exiting {
+  .primary-widget-grid .expand-card.is-entering {
     animation: none;
+  }
+
+  .exit-ghost {
+    animation: none;
+    display: none;
   }
 }

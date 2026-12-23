@@ -3,6 +3,7 @@
 import type { AiToolId } from "@/lib/ai-tools";
 import { assertNever } from "@/lib/types";
 import {
+  HfChatTool,
   HfNewsTool,
   SpacesTool,
   ToolsTool,
@@ -21,6 +22,8 @@ export function AiStage({ id }: { id: Exclude<AiToolId, "home"> }) {
       return <HfNewsTool />;
     case "spaces":
       return <SpacesTool />;
+    case "hfchat":
+      return <HfChatTool />;
     case "tools":
       return <ToolsTool />;
     case "tts":

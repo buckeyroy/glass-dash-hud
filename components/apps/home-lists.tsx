@@ -25,6 +25,10 @@ import type { AiToolId } from "@/lib/ai-tools";
 import { type AppId, type AppMeta } from "@/lib/apps";
 import { assertNever } from "@/lib/types";
 import { AiStage } from "@/components/ai/ai-stage";
+import { HfChatPanel } from "@/components/ai/hf-chat-panel";
+import { SpaceRow } from "@/components/ai/hf-space-window";
+import { RowList } from "@/components/apps/shared";
+import { useFavoriteSpaces } from "@/hooks/use-favorite-spaces";
 import { useWidgetOrder } from "@/hooks/use-widget-order";
 import { BOARD_CONFIG } from "@/lib/boards";
 import { HOME_LIST_APPS } from "@/lib/apps";
@@ -47,6 +51,7 @@ const AI_ACCENTS: Record<Exclude<AiToolId, "home">, string> = {
   webllm: "#60a5fa",
   hfnews: "#2dd4bf",
   spaces: "#38bdf8",
+  hfchat: "#c084fc",
   tools: "#93c5fd",
   tts: "#4ade80",
 };
@@ -119,11 +124,8 @@ export function AppsHome({
   tiles: AppMeta[];
 }) {
   const allIds = useMemo(() => tiles.map((t) => t.id), [tiles]);
-  const { order, reorderPinned, unpin } = useWidgetOrder(
-    BOARD_CONFIG.apps.orderKey,
-    allIds,
-    HOME_LIST_APPS
-  );
+  const { order, reorderPinned, unpin, unpinMany, restoreAll } =
+    useWidgetOrder(BOARD_CONFIG.apps.orderKey, allIds, HOME_LIST_APPS);
 
   const cards = useMemo<BoardCard[]>(() => {
     return tiles.map((app) => ({
@@ -140,8 +142,11 @@ export function AppsHome({
       cards={cards}
       sizesKey={BOARD_CONFIG.apps.sizesKey}
       pinnedIds={order.pinned}
+      unpinnedIds={order.unpinned}
       onReorderPinned={reorderPinned}
       onUnpin={unpin}
+      onUnpinMany={unpinMany}
+      onRestoreAll={restoreAll}
     />
   );
 }
@@ -162,11 +167,8 @@ export function AiHome({
     () => items.slice(0, 3).map((t) => t.id),
     [items]
   );
-  const { order, reorderPinned, unpin } = useWidgetOrder(
-    BOARD_CONFIG.ai.orderKey,
-    allIds,
-    defaultPinned
-  );
+  const { order, reorderPinned, unpin, unpinMany, restoreAll } =
+    useWidgetOrder(BOARD_CONFIG.ai.orderKey, allIds, defaultPinned);
 
   if (items.length === 0) {
     return <p className="text-sm text-white/70">{empty}</p>;
@@ -182,6 +184,10 @@ export function AiHome({
         <AiStage key={refreshKey} id={tool.id} />
       ) : tool.id === "huggingface" ? (
         <HuggingFaceList limit={3} refreshKey={refreshKey} />
+      ) : tool.id === "spaces" ? (
+        <SpacesPreview />
+      ) : tool.id === "hfchat" ? (
+        <HfChatPanel />
       ) : (
         <p className="text-sm leading-6 text-white/70">{tool.blurb}</p>
       ),
@@ -192,8 +198,35 @@ export function AiHome({
       cards={cards}
       sizesKey={BOARD_CONFIG.ai.sizesKey}
       pinnedIds={order.pinned}
+      unpinnedIds={order.unpinned}
       onReorderPinned={reorderPinned}
       onUnpin={unpin}
+      onUnpinMany={unpinMany}
+      onRestoreAll={restoreAll}
     />
+  );
+}
+
+function SpacesPreview() {
+  const { favorites } = useFavoriteSpaces();
+  if (favorites.length === 0) {
+    return (
+      <p className="text-sm leading-6 text-white/70">
+        Star Spaces to pin them here, or open the Spaces tool to load your
+        account Spaces.
+      </p>
+    );
+  }
+  return (
+    <RowList>
+      {favorites.slice(0, 3).map((space) => (
+        <SpaceRow
+          key={space.id}
+          spaceId={space.id}
+          title={space.title}
+          meta={space.meta}
+        />
+      ))}
+    </RowList>
   );
 }
