@@ -8,6 +8,7 @@ import { AI_TOOLS, type AiToolId, type PanelId } from "@/lib/ai-tools";
 import { AppStage } from "@/components/apps/app-stage";
 import { AiHome, AppsHome } from "@/components/apps/home-lists";
 import { AiStage } from "@/components/ai/ai-stage";
+import { HfSpaceWindow } from "@/components/ai/hf-space-window";
 import { AddressBar } from "@/components/browser/address-bar";
 import { NewsTicker } from "@/components/apps/news-ticker";
 import { LiquidFX } from "@/components/dashboard/liquid-fx";
@@ -620,6 +621,7 @@ export function ControlPanel() {
         onClose={() => setPaletteOpen(false)}
         onAction={handleCommandAction}
       />
+      <HfSpaceWindow />
     </div>
   );
 }

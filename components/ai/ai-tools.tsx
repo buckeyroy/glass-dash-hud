@@ -14,6 +14,7 @@ import {
   RowList,
   StatusLine,
 } from "@/components/apps/shared";
+import { SpaceRow } from "@/components/ai/hf-space-window";
 
 type CardResponse = { items: HubCard[] };
 
@@ -23,10 +24,12 @@ function CardFeed({
   title,
   meta,
   url,
+  spaces = false,
 }: {
   title: string;
   meta: string;
   url: string;
+  spaces?: boolean;
 }) {
   const { data, error, loading } = useRemoteJson<CardResponse>(url);
   return (
@@ -38,14 +41,23 @@ function CardFeed({
       ) : null}
       {data?.items.length ? (
         <RowList>
-          {data.items.map((item) => (
-            <RowLink
-              key={item.id}
-              href={item.url}
-              title={item.title}
-              meta={item.meta}
-            />
-          ))}
+          {data.items.map((item) =>
+            spaces ? (
+              <SpaceRow
+                key={item.id}
+                spaceId={item.id}
+                title={item.title}
+                meta={item.meta}
+              />
+            ) : (
+              <RowLink
+                key={item.id}
+                href={item.url}
+                title={item.title}
+                meta={item.meta}
+              />
+            )
+          )}
         </RowList>
       ) : null}
     </AppShell>
@@ -189,7 +201,7 @@ export function SpacesTool() {
   const { data, error, loading } = useRemoteJson<CardResponse>(url);
 
   return (
-    <AppShell title="Spaces" meta="Open in a new tab">
+    <AppShell title="Spaces" meta="Open in a floating window">
       <form
         className="mb-4 flex gap-2"
         onSubmit={(event) => {
@@ -220,9 +232,9 @@ export function SpacesTool() {
       {data?.items.length ? (
         <RowList>
           {data.items.map((item) => (
-            <RowLink
+            <SpaceRow
               key={item.id}
-              href={item.url}
+              spaceId={item.id}
               title={item.title}
               meta={item.meta}
             />
@@ -237,8 +249,9 @@ export function ToolsTool() {
   return (
     <CardFeed
       title="Tools"
-      meta="MCP and tool Spaces"
+      meta="MCP and tool Spaces · open in a floating window"
       url="/api/hf-tools"
+      spaces
     />
   );
 }
