@@ -60,15 +60,15 @@ function ProcessLines({
   lead?: "cpu" | "ram";
 }) {
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-1">
       {rows.slice(0, limit).map((row) => (
         <li
           key={row.pid}
-          className="flex items-center justify-between gap-3 text-sm"
+          className="flex items-center justify-between gap-2 text-xs"
         >
           <span className="min-w-0 truncate font-medium">
             {row.name}
-            <span className="ml-1.5 text-[11px] font-normal text-white/40">
+            <span className="ml-1 text-[10px] font-normal text-white/40">
               #{row.pid}
             </span>
           </span>
@@ -98,12 +98,12 @@ export function SystemWidgetBody({
   switch (type) {
     case "cpu":
       return (
-        <div className="space-y-3">
+        <div className="space-y-2">
           <div className="flex items-end justify-between gap-2">
-            <span className="text-3xl font-semibold tracking-tight">
+            <span className="text-2xl font-semibold leading-none tracking-tight">
               {metrics.cpu.toFixed(0)}%
             </span>
-            <span className="text-xs text-white/70">
+            <span className="text-[11px] text-white/70">
               {metrics.cpuFreq.toFixed(2)} GHz
               {metrics.cpuTemp !== null
                 ? ` · ${metrics.cpuTemp.toFixed(0)}°C`
@@ -111,34 +111,44 @@ export function SystemWidgetBody({
             </span>
           </div>
           <p
-            className="truncate text-xs font-medium text-white/75"
+            className="truncate text-[11px] font-medium text-white/75"
             title={metrics.cpuName}
           >
             {metrics.cpuName}
           </p>
           <Meter value={metrics.cpu} />
-          <Sparkline data={metrics.history} />
+          <Sparkline data={metrics.history} className="h-10 w-full" />
         </div>
       );
     case "gpu": {
       const gpu = metrics.gpu;
       const vramPct =
         gpu.memoryTotal > 0 ? (gpu.memoryUsed / gpu.memoryTotal) * 100 : 0;
-      const hasThermals =
-        gpu.temp !== null ||
-        gpu.clock !== null ||
-        gpu.power !== null ||
-        gpu.fan !== null;
       return (
-        <div className="space-y-3">
+        <div className="space-y-2">
+          <div className="glass-subtle rounded-md px-2 py-1.5">
+            <div className="flex items-center justify-between gap-2 text-[10px]">
+              <span className="text-white/55">VRAM</span>
+              <span className="font-medium tabular-nums text-white/85">
+                {gpu.memoryUsed.toFixed(1)} / {gpu.memoryTotal} GB ·{" "}
+                {vramPct.toFixed(0)}%
+              </span>
+            </div>
+            <div className="mt-1 h-2 w-full overflow-hidden rounded-[3px] bg-white/10">
+              <div
+                className="h-full rounded-[2px] bg-gradient-to-r from-emerald-300 to-teal-400 transition-[width] duration-700"
+                style={{ width: `${Math.min(100, Math.max(0, vramPct))}%` }}
+              />
+            </div>
+          </div>
           <div className="flex items-end justify-between gap-2">
-            <span className="text-3xl font-semibold tracking-tight">
+            <span className="text-2xl font-semibold leading-none tracking-tight">
               {gpu.usage.toFixed(0)}%
             </span>
-            <span className="text-xs text-white/70">GPU load</span>
+            <span className="text-[11px] text-white/70">GPU load</span>
           </div>
           <p
-            className="truncate text-xs font-medium text-white/75"
+            className="truncate text-[11px] font-medium text-white/75"
             title={gpu.name}
           >
             {gpu.name}
@@ -148,57 +158,21 @@ export function SystemWidgetBody({
             data={metrics.gpuHistory}
             color="#34d399"
             domain={autoPercentDomain(metrics.gpuHistory)}
+            className="h-10 w-full"
           />
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="glass-subtle rounded-lg px-2.5 py-2">
-              <p className="text-white/55">VRAM</p>
-              <p className="mt-1 font-medium tabular-nums">
-                {gpu.memoryUsed.toFixed(1)} / {gpu.memoryTotal} GB
-              </p>
-              <div className="mt-1.5">
-                <Meter
-                  value={vramPct}
-                  color="from-emerald-300 to-teal-400"
-                />
-              </div>
-            </div>
-            <div className="glass-subtle rounded-lg px-2.5 py-2">
-              <p className="text-white/55">Thermals</p>
-              {hasThermals ? (
-                <>
-                  <p className="mt-1 font-medium tabular-nums">
-                    {gpu.temp !== null ? `${gpu.temp.toFixed(0)}°C` : "—"}
-                    {" · "}
-                    {gpu.clock !== null ? `${gpu.clock.toFixed(0)} MHz` : "—"}
-                  </p>
-                  <p className="mt-1 text-[11px] text-white/45 tabular-nums">
-                    {gpu.power !== null ? `${gpu.power.toFixed(0)} W` : "—"}
-                    {" · "}
-                    {gpu.fan !== null
-                      ? `${gpu.fan.toFixed(0)} ${gpu.fanUnit === "percent" ? "%" : "RPM"}`
-                      : "—"}
-                  </p>
-                </>
-              ) : (
-                <p className="mt-1 text-[11px] leading-snug text-white/45">
-                  Not exposed by {metrics.hostLabel ?? "this OS"}
-                </p>
-              )}
-            </div>
-          </div>
         </div>
       );
     }
     case "ram": {
       const pct = (metrics.ramUsed / metrics.ramTotal) * 100;
       return (
-        <div className="space-y-3">
+        <div className="space-y-2">
           <div className="flex items-end justify-between">
-            <span className="text-3xl font-semibold tracking-tight">
+            <span className="text-2xl font-semibold leading-none tracking-tight">
               {metrics.ramUsed.toFixed(1)}
-              <span className="ml-1 text-sm font-medium text-white/70">GB</span>
+              <span className="ml-1 text-xs font-medium text-white/70">GB</span>
             </span>
-            <span className="text-xs text-white/70">
+            <span className="text-[11px] text-white/70">
               of {metrics.ramTotal} GB · {pct.toFixed(0)}%
             </span>
           </div>
@@ -207,14 +181,15 @@ export function SystemWidgetBody({
             data={metrics.ramHistory}
             color="#c084fc"
             domain={autoPercentDomain(metrics.ramHistory)}
+            className="h-10 w-full"
           />
-          <details className="group glass-subtle rounded-xl text-sm">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-medium text-white/70 transition hover:text-white">
+          <details className="group glass-subtle rounded-lg text-xs">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-2.5 py-1.5 text-[11px] font-medium text-white/70 transition hover:text-white">
               Top processes by memory
-              <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" />
+              <ChevronDown className="h-3 w-3 transition group-open:rotate-180" />
             </summary>
-            <div className="border-t border-white/8 px-3 py-2.5">
-              <ProcessLines rows={topByMemory} limit={5} lead="ram" />
+            <div className="border-t border-white/8 px-2.5 py-1.5">
+              <ProcessLines rows={topByMemory} limit={4} lead="ram" />
             </div>
           </details>
         </div>
@@ -222,27 +197,27 @@ export function SystemWidgetBody({
     }
     case "disk":
       return (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {metrics.drives.map((drive) => {
             const pct = (drive.used / drive.total) * 100;
             const free = drive.total - drive.used;
             return (
-              <li key={drive.id} className="glass-subtle rounded-xl px-3 py-2.5">
+              <li key={drive.id} className="glass-subtle rounded-lg px-2.5 py-1.5">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium">
+                  <span className="text-xs font-medium">
                     {drive.id}
-                    <span className="ml-1.5 text-xs font-normal text-white/55">
+                    <span className="ml-1 text-[11px] font-normal text-white/55">
                       {drive.label}
                     </span>
                   </span>
-                  <span className="text-xs tabular-nums text-white/70">
+                  <span className="text-[11px] tabular-nums text-white/70">
                     {pct.toFixed(0)}% · {formatGb(free)} free
                   </span>
                 </div>
-                <div className="mt-2">
+                <div className="mt-1.5">
                   <Meter value={pct} color="from-sky-400 to-emerald-300" />
                 </div>
-                <p className="mt-1.5 text-[11px] tabular-nums text-white/50">
+                <p className="mt-1 text-[10px] tabular-nums text-white/50">
                   {formatGb(drive.used)} / {formatGb(drive.total)} ·{" "}
                   {drive.filesystem}
                 </p>
@@ -253,52 +228,53 @@ export function SystemWidgetBody({
       );
     case "network":
       return (
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="glass-subtle rounded-xl p-3">
-              <p className="flex items-center gap-1.5 text-xs text-white/70">
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="glass-subtle rounded-lg px-2.5 py-1.5">
+              <p className="flex items-center gap-1.5 text-[11px] text-white/70">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 Download
               </p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">
+              <p className="mt-0.5 text-lg font-semibold tabular-nums leading-tight">
                 {metrics.netDown.toFixed(1)}
-                <span className="ml-1 text-xs text-white/70">Mb/s</span>
+                <span className="ml-1 text-[11px] text-white/70">Mb/s</span>
               </p>
             </div>
-            <div className="glass-subtle rounded-xl p-3">
-              <p className="flex items-center gap-1.5 text-xs text-white/70">
+            <div className="glass-subtle rounded-lg px-2.5 py-1.5">
+              <p className="flex items-center gap-1.5 text-[11px] text-white/70">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
                 Upload
               </p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">
+              <p className="mt-0.5 text-lg font-semibold tabular-nums leading-tight">
                 {metrics.netUp.toFixed(1)}
-                <span className="ml-1 text-xs text-white/70">Mb/s</span>
+                <span className="ml-1 text-[11px] text-white/70">Mb/s</span>
               </p>
             </div>
           </div>
           <SpeedChart
             download={metrics.netDownHistory}
             upload={metrics.netUpHistory}
+            className="h-14 w-full"
           />
         </div>
       );
     case "processes":
       return (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-white/45">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-white/45">
             <span>Process · PID</span>
             <span>CPU · Memory</span>
           </div>
-          <ProcessLines rows={metrics.processes} limit={10} />
+          <ProcessLines rows={metrics.processes} limit={8} />
         </div>
       );
     case "uptime":
       return (
         <div>
-          <p className="text-3xl font-semibold tracking-tight">
+          <p className="text-2xl font-semibold leading-none tracking-tight">
             {formatUptime(metrics.uptimeSec)}
           </p>
-          <p className="mt-2 flex items-center gap-1.5 text-sm text-white/70">
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-white/70">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 metrics.live ? "bg-emerald-400" : "bg-amber-300"
