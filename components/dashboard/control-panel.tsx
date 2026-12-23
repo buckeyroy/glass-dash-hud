@@ -1,28 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
-import {
-  Box,
-  Cloud,
-  LayoutDashboard,
-  ListTodo,
-  Mail,
-  MessageCircle,
-  Newspaper,
-  Rss,
-  Search,
-  Sparkles,
-  AudioLines,
-  AppWindow,
-  Wrench,
-  Bot,
-  Globe,
-  Clapperboard,
-  PlayCircle,
-  ShoppingCart,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { APPS, type AppId } from "@/lib/apps";
 import { AI_TOOLS, type AiToolId, type PanelId } from "@/lib/ai-tools";
@@ -32,6 +10,7 @@ import { AiStage } from "@/components/ai/ai-stage";
 import { AddressBar } from "@/components/browser/address-bar";
 import { BrowserPanel } from "@/components/browser/browser-panel";
 import { LiquidFX } from "@/components/dashboard/liquid-fx";
+import { SystemCountsBridge, SystemHome } from "@/components/system/system-home";
 import { useAppearance } from "@/hooks/use-appearance";
 import { useWorkspacePreferences } from "@/hooks/use-workspace-preferences";
 import {
@@ -41,6 +20,16 @@ import {
 import { useWidgetCounts } from "@/components/widget-counts";
 import { Badge } from "@/components/ui/badge";
 import {
+  DashIcon,
+  dashAiIcon,
+  dashAppIcon,
+  dashBrowserIcon,
+  dashPanelIcon,
+  dashSystemIcon,
+  type DashIconName,
+} from "@/components/dashboard/dash-icon";
+import { SYSTEM_MONITORS, type SystemView } from "@/lib/system-monitors";
+import {
   BROWSER_BOOKMARKS,
   panelLabel,
   resolveAddress,
@@ -49,73 +38,12 @@ import {
 } from "@/lib/browser";
 import { assertNever } from "@/lib/types";
 
-const APP_ICONS: Record<AppId, ComponentType<{ className?: string }>> = {
-  home: LayoutDashboard,
-  streaming: Clapperboard,
-  youtube: PlayCircle,
-  primeshopping: ShoppingCart,
-  email: Mail,
-  gcloud: Cloud,
-  dropbox: Box,
-  whatsapp: MessageCircle,
-  rss: Rss,
-  hackernews: Newspaper,
-  tasks: ListTodo,
-};
-
-const AI_ICONS: Record<AiToolId, ComponentType<{ className?: string }>> = {
-  home: LayoutDashboard,
-  huggingface: Sparkles,
-  webllm: Bot,
-  hfnews: Newspaper,
-  spaces: AppWindow,
-  tools: Wrench,
-  tts: AudioLines,
-};
-
-const WORKSPACES: {
-  id: PanelId;
-  label: string;
-  icon: ComponentType<{ className?: string }>;
-}[] = [
-  { id: "apps", label: "Apps", icon: LayoutDashboard },
-  { id: "ai", label: "AI tools", icon: Sparkles },
-  { id: "browser", label: "Browser", icon: Globe },
+const WORKSPACES: { id: PanelId; label: string }[] = [
+  { id: "apps", label: "Apps" },
+  { id: "ai", label: "AI tools" },
+  { id: "browser", label: "Browser" },
+  { id: "system", label: "System" },
 ];
-
-function appIcon(id: AppId) {
-  switch (id) {
-    case "home":
-    case "streaming":
-    case "youtube":
-    case "primeshopping":
-    case "email":
-    case "gcloud":
-    case "dropbox":
-    case "whatsapp":
-    case "rss":
-    case "hackernews":
-    case "tasks":
-      return APP_ICONS[id];
-    default:
-      return assertNever(id);
-  }
-}
-
-function aiIcon(id: AiToolId) {
-  switch (id) {
-    case "home":
-    case "huggingface":
-    case "webllm":
-    case "hfnews":
-    case "spaces":
-    case "tools":
-    case "tts":
-      return AI_ICONS[id];
-    default:
-      return assertNever(id);
-  }
-}
 
 function panelTitle(panel: PanelId) {
   switch (panel) {
@@ -125,6 +53,8 @@ function panelTitle(panel: PanelId) {
       return "AI tools";
     case "browser":
       return "Browser";
+    case "system":
+      return "System";
     default:
       return assertNever(panel);
   }
@@ -198,7 +128,7 @@ export function ControlPanel() {
     window.addEventListener("pointerup", onUp);
   }
   const {
-    preferences: { panel, appView, aiView, sidebarCollapsed },
+    preferences: { panel, appView, aiView, systemView, sidebarCollapsed },
     update: updateWorkspace,
   } = useWorkspacePreferences();
   const today = new Intl.DateTimeFormat("en-US", {
@@ -217,6 +147,10 @@ export function ControlPanel() {
 
   function setAiView(next: AiToolId) {
     updateWorkspace({ aiView: next });
+  }
+
+  function setSystemView(next: SystemView) {
+    updateWorkspace({ systemView: next });
   }
 
   function runAddress(nextQuick: QuickSearchId = quick) {
@@ -248,6 +182,10 @@ export function ControlPanel() {
         setAiView(action.id);
         openPanel("ai");
         return;
+      case "system":
+        setSystemView(action.id);
+        openPanel("system");
+        return;
       case "visit":
         visitUrl(action.href);
         return;
@@ -277,7 +215,9 @@ export function ControlPanel() {
       ? [{ id: "home" as const, label: "Home" }, ...APPS]
       : panel === "ai"
         ? [{ id: "home" as const, label: "Home" }, ...AI_TOOLS]
-        : [{ id: "home" as const, label: "Start" }, ...BROWSER_BOOKMARKS];
+        : panel === "system"
+          ? [{ id: "home" as const, label: "Home" }, ...SYSTEM_MONITORS]
+          : [{ id: "home" as const, label: "Start" }, ...BROWSER_BOOKMARKS];
 
   const floatSidebar = appearance.floatingSidebar;
   const floatBar = appearance.floatingAddressBar;
@@ -311,6 +251,7 @@ export function ControlPanel() {
   return (
     <div className={outerClass}>
       <LiquidFX />
+      <SystemCountsBridge />
       <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
 
       {floatBar ? (
@@ -368,9 +309,9 @@ export function ControlPanel() {
               }`}
             >
               {sidebarCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
+                <DashIcon name="ui:expand" className="h-4 w-4" />
               ) : (
-                <PanelLeftClose className="h-4 w-4" />
+                <DashIcon name="ui:collapse" className="h-4 w-4" />
               )}
             </button>
           </div>
@@ -399,7 +340,7 @@ export function ControlPanel() {
                       : "text-white/55 hover:bg-white/6 hover:text-white"
                   }`}
                 >
-                  <workspace.icon className="h-4 w-4" />
+                  <DashIcon name={dashPanelIcon(workspace.id)} className="h-4 w-4" />
                   <span className={sidebarCollapsed ? "sr-only" : ""}>
                     {workspace.label}
                   </span>
@@ -418,12 +359,13 @@ export function ControlPanel() {
             </p>
             <div className="mt-2 space-y-1">
               {sidebar.map((item) => {
-                const Icon = sidebarIcon(panel, item.id);
+                const iconName = sidebarIcon(panel, item.id);
                 const active = isSidebarActive(
                   panel,
                   item.id,
                   appView,
                   aiView,
+                  systemView,
                   browserTarget
                 );
                 const count = counts[item.id];
@@ -433,8 +375,14 @@ export function ControlPanel() {
                     type="button"
                     title={item.label}
                     onClick={() =>
-                      onSidebarClick(panel, item, setAppView, setAiView, visitUrl, () =>
-                        setBrowserTarget(null)
+                      onSidebarClick(
+                        panel,
+                        item,
+                        setAppView,
+                        setAiView,
+                        setSystemView,
+                        visitUrl,
+                        () => setBrowserTarget(null)
                       )
                     }
                     aria-label={item.label}
@@ -447,7 +395,7 @@ export function ControlPanel() {
                         : "text-white/55 hover:bg-white/6 hover:text-white"
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <DashIcon name={iconName} className="h-4 w-4" />
                     <span
                       className={
                         sidebarCollapsed ? "sr-only" : "truncate flex-1"
@@ -536,12 +484,13 @@ export function ControlPanel() {
 
             <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
               {sidebar.map((item) => {
-                const Icon = sidebarIcon(panel, item.id);
+                const iconName = sidebarIcon(panel, item.id);
                 const active = isSidebarActive(
                   panel,
                   item.id,
                   appView,
                   aiView,
+                  systemView,
                   browserTarget
                 );
                 const count = counts[item.id];
@@ -555,6 +504,7 @@ export function ControlPanel() {
                         item,
                         setAppView,
                         setAiView,
+                        setSystemView,
                         visitUrl,
                         () => setBrowserTarget(null)
                       )
@@ -565,7 +515,7 @@ export function ControlPanel() {
                         : "glass-subtle text-white/80"
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <DashIcon name={iconName} className="h-4 w-4" />
                     {item.label}
                     {count ? (
                       <span
@@ -588,10 +538,13 @@ export function ControlPanel() {
                 panel,
                 appView,
                 aiView,
+                systemView,
                 appTiles: APPS,
                 aiTiles: AI_TOOLS,
                 browserTarget,
                 onVisit: visitUrl,
+                onSystemFocus: (id) =>
+                  setSystemView((id as SystemView | null) ?? "home"),
               })}
             </div>
           </main>
@@ -614,7 +567,7 @@ export function ControlPanel() {
                 : "text-white/65 hover:bg-white/8 hover:text-white"
             }`}
           >
-            <workspace.icon className="h-5 w-5" />
+            <DashIcon name={dashPanelIcon(workspace.id)} className="h-5 w-5" />
             <span className="sr-only">{workspace.label}</span>
           </button>
         ))}
@@ -629,31 +582,16 @@ export function ControlPanel() {
   );
 }
 
-function browserIcon(id: string) {
-  switch (id) {
-    case "home":
-      return LayoutDashboard;
-    case "ddg":
-      return Search;
-    case "hn":
-      return Newspaper;
-    case "wiki":
-      return Globe;
-    case "hf":
-      return Sparkles;
-    default:
-      return Globe;
-  }
-}
-
-function sidebarIcon(panel: PanelId, id: string) {
+function sidebarIcon(panel: PanelId, id: string): DashIconName {
   switch (panel) {
     case "apps":
-      return appIcon(id as AppId);
+      return dashAppIcon(id);
     case "ai":
-      return aiIcon(id as AiToolId);
+      return dashAiIcon(id);
     case "browser":
-      return browserIcon(id);
+      return dashBrowserIcon(id);
+    case "system":
+      return dashSystemIcon(id);
     default:
       return assertNever(panel);
   }
@@ -664,6 +602,7 @@ function isSidebarActive(
   id: string,
   appView: AppId,
   aiView: AiToolId,
+  systemView: SystemView,
   browserTarget: BrowserTarget | null
 ) {
   switch (panel) {
@@ -671,6 +610,8 @@ function isSidebarActive(
       return appView === id;
     case "ai":
       return aiView === id;
+    case "system":
+      return systemView === id;
     case "browser": {
       if (id === "home") return browserTarget === null;
       const mark = BROWSER_BOOKMARKS.find((item) => item.id === id);
@@ -686,6 +627,7 @@ function onSidebarClick(
   item: { id: string; href?: string },
   setAppView: (id: AppId) => void,
   setAiView: (id: AiToolId) => void,
+  setSystemView: (id: SystemView) => void,
   visitUrl: (href: string) => void,
   clearBrowser: () => void
 ) {
@@ -695,6 +637,9 @@ function onSidebarClick(
       return;
     case "ai":
       setAiView(item.id as AiToolId);
+      return;
+    case "system":
+      setSystemView(item.id as SystemView);
       return;
     case "browser":
       if (item.id === "home" || !item.href) {
@@ -712,18 +657,22 @@ function renderPanelBody({
   panel,
   appView,
   aiView,
+  systemView,
   appTiles,
   aiTiles,
   browserTarget,
   onVisit,
+  onSystemFocus,
 }: {
   panel: PanelId;
   appView: AppId;
   aiView: AiToolId;
+  systemView: SystemView;
   appTiles: typeof APPS;
   aiTiles: typeof AI_TOOLS;
   browserTarget: BrowserTarget | null;
   onVisit: (href: string) => void;
+  onSystemFocus: (id: string | null) => void;
 }) {
   switch (panel) {
     case "apps":
@@ -751,8 +700,14 @@ function renderPanelBody({
       );
     case "browser":
       return <BrowserPanel target={browserTarget} onVisit={onVisit} />;
+    case "system":
+      return (
+        <SystemHome
+          focus={systemView === "home" ? null : systemView}
+          onFocus={onSystemFocus}
+        />
+      );
     default:
       return assertNever(panel);
   }
 }
-

@@ -1,4 +1,8 @@
 export type Backdrop = "image" | "gradient" | "custom";
+export type MotionPreset = "off" | "subtle" | "fluid" | "cinematic";
+export type IconSetId = "line" | "duotone" | "filled" | "glyph";
+export type ButtonShape = "pill" | "rounded" | "sharp";
+export type IconWeight = "thin" | "regular" | "bold";
 
 export type Appearance = {
   tint: string;
@@ -10,6 +14,10 @@ export type Appearance = {
   gradientTo: string;
   gradientAngle: number;
   liquid: boolean;
+  motion: MotionPreset;
+  iconSet: IconSetId;
+  buttonShape: ButtonShape;
+  iconWeight: IconWeight;
   floatingSidebar: boolean;
   floatingAddressBar: boolean;
   addressBarWidth: number;
@@ -46,6 +54,26 @@ export const FONTS = [
     stack: "ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif",
   },
 ] as const;
+
+export const BUTTON_SHAPES: {
+  id: ButtonShape;
+  label: string;
+  blurb: string;
+}[] = [
+  { id: "pill", label: "Pill", blurb: "Fully rounded capsules" },
+  { id: "rounded", label: "Rounded", blurb: "Soft 14px corners" },
+  { id: "sharp", label: "Sharp", blurb: "Crisp technical corners" },
+];
+
+export const ICON_WEIGHTS: {
+  id: IconWeight;
+  label: string;
+  blurb: string;
+}[] = [
+  { id: "thin", label: "Thin", blurb: "Delicate 1.5px strokes" },
+  { id: "regular", label: "Regular", blurb: "Balanced default weight" },
+  { id: "bold", label: "Bold", blurb: "Confident 2.6px strokes" },
+];
 
 const BG_IMAGE_KEY = "apex-bg-image-v1";
 
@@ -87,6 +115,10 @@ export const DEFAULT_APPEARANCE: Appearance = {
   gradientTo: "#7c3aed",
   gradientAngle: 135,
   liquid: true,
+  motion: "fluid",
+  iconSet: "line",
+  buttonShape: "pill",
+  iconWeight: "regular",
   floatingSidebar: false,
   floatingAddressBar: false,
   addressBarWidth: 720,
@@ -112,7 +144,33 @@ export const GRADIENT_PRESETS = [
   { id: "ember", label: "Ember", from: "#ef4444", to: "#7c2d12" },
 ] as const;
 
+export const MOTION_PRESETS: {
+  id: MotionPreset;
+  label: string;
+  blurb: string;
+}[] = [
+  { id: "off", label: "Off", blurb: "Instant, no motion" },
+  { id: "subtle", label: "Subtle", blurb: "Soft fades only" },
+  { id: "fluid", label: "Full", blurb: "Spring slides and lifts" },
+  { id: "cinematic", label: "Cinematic", blurb: "Stagger, scale, glow" },
+];
+
+export const ICON_SETS: {
+  id: IconSetId;
+  label: string;
+  blurb: string;
+}[] = [
+  { id: "line", label: "Line", blurb: "Thin outlines" },
+  { id: "duotone", label: "Duotone", blurb: "Stroke plus tint fill" },
+  { id: "filled", label: "Filled", blurb: "Solid glyphs" },
+  { id: "glyph", label: "Glyph", blurb: "Bolder pictorial set" },
+];
+
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const MOTION_IDS: readonly MotionPreset[] = ["off", "subtle", "fluid", "cinematic"];
+const ICON_IDS: readonly IconSetId[] = ["line", "duotone", "filled", "glyph"];
+const BUTTON_SHAPE_IDS: readonly ButtonShape[] = ["pill", "rounded", "sharp"];
+const ICON_WEIGHT_IDS: readonly IconWeight[] = ["thin", "regular", "bold"];
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
@@ -131,6 +189,13 @@ export function hexToRgb(hex: string): string {
   const g = (n >> 8) & 255;
   const b = n & 255;
   return `${r} ${g} ${b}`;
+}
+
+function includes<T extends string>(
+  values: readonly T[],
+  value: unknown
+): value is T {
+  return typeof value === "string" && values.includes(value as T);
 }
 
 export function clampAppearance(value: Partial<Appearance>): Appearance {
@@ -154,6 +219,18 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       typeof value.liquid === "boolean"
         ? value.liquid
         : DEFAULT_APPEARANCE.liquid,
+    motion: includes(MOTION_IDS, value.motion)
+      ? value.motion
+      : DEFAULT_APPEARANCE.motion,
+    iconSet: includes(ICON_IDS, value.iconSet)
+      ? value.iconSet
+      : DEFAULT_APPEARANCE.iconSet,
+    buttonShape: includes(BUTTON_SHAPE_IDS, value.buttonShape)
+      ? value.buttonShape
+      : DEFAULT_APPEARANCE.buttonShape,
+    iconWeight: includes(ICON_WEIGHT_IDS, value.iconWeight)
+      ? value.iconWeight
+      : DEFAULT_APPEARANCE.iconWeight,
     floatingSidebar:
       typeof value.floatingSidebar === "boolean"
         ? value.floatingSidebar
@@ -206,6 +283,10 @@ export function applyAppearance(appearance: Appearance) {
   root.style.setProperty("--desk-angle", `${appearance.gradientAngle}deg`);
   root.dataset.backdrop = appearance.backdrop;
   root.dataset.liquid = appearance.liquid ? "on" : "off";
+  root.dataset.motion = appearance.motion;
+  root.dataset.iconSet = appearance.iconSet;
+  root.dataset.btn = appearance.buttonShape;
+  root.dataset.iconWeight = appearance.iconWeight;
 
   const font = FONTS.find((f) => f.id === appearance.fontFamily) ?? FONTS[0];
   root.style.setProperty("--app-font", font.stack);

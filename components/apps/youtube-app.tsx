@@ -132,7 +132,7 @@ export function YouTubeApp() {
             href={link.href}
             target="_blank"
             rel="noreferrer"
-            className="liquid-btn rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 transition hover:bg-white/10 hover:text-white"
+            className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 transition hover:bg-white/10 hover:text-white"
           >
             {link.label}
           </a>

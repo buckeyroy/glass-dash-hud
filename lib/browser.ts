@@ -69,7 +69,7 @@ export function resolveAddress(
   };
 }
 
-export function panelLabel(panel: "apps" | "ai" | "browser") {
+export function panelLabel(panel: "apps" | "ai" | "browser" | "system") {
   switch (panel) {
     case "apps":
       return "Apps panel";
@@ -77,6 +77,8 @@ export function panelLabel(panel: "apps" | "ai" | "browser") {
       return "AI tools panel";
     case "browser":
       return "Browser panel";
+    case "system":
+      return "System panel";
     default:
       return assertNever(panel);
   }

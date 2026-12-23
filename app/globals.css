@@ -347,6 +347,70 @@
   }
 }
 
+/* ------------------------------------------------------------------------
+   User-selectable Style overrides (appearance controls)
+   ------------------------------------------------------------------------ */
+
+/* Motion presets: off / subtle / fluid / cinematic */
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-motion="subtle"] .expand-card,
+:root[data-motion="subtle"] .glass-panel,
+:root[data-motion="subtle"] .glass,
+:root[data-motion="subtle"] .liquid-btn {
+  transition-timing-function: ease-out;
+  transition-duration: 160ms;
+}
+
+:root[data-motion="subtle"] .board-slide {
+  animation-duration: 180ms;
+}
+
+:root[data-motion="cinematic"] .expand-card[data-state="idle"]:hover {
+  transform: translateY(-4px) scale(1.012);
+}
+
+:root[data-motion="cinematic"] .expand-card {
+  transition:
+    transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 560ms ease;
+}
+
+:root[data-motion="cinematic"] .board-slide {
+  animation-duration: 620ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Button shape presets: pill / rounded / sharp */
+:root[data-btn="rounded"] .liquid-btn,
+:root[data-btn="rounded"] .liquid-bar,
+:root[data-btn="rounded"] .liquid-menu button {
+  border-radius: 0.9rem !important;
+}
+
+:root[data-btn="sharp"] .liquid-btn,
+:root[data-btn="sharp"] .liquid-bar,
+:root[data-btn="sharp"] .liquid-menu button {
+  border-radius: 0.35rem !important;
+}
+
+/* Icon stroke weight: thin / regular / bold (applied to plain SVG icons;
+   DashIcon applies the same scale to its own strokeWidth prop). */
+:root[data-icon-weight="thin"] :is(nav, header, aside, button, a, label) svg:not([data-dash-icon]) {
+  stroke-width: 1.4px;
+}
+
+:root[data-icon-weight="bold"] :is(nav, header, aside, button, a, label) svg:not([data-dash-icon]) {
+  stroke-width: 2.6px;
+}
+
 .expand-card {
   display: flex;
   flex-direction: column;

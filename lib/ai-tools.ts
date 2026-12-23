@@ -79,4 +79,4 @@ export const WEB_LLM_CHOICES = [
   },
 ] as const;
 
-export type PanelId = "apps" | "ai" | "browser";
+export type PanelId = "apps" | "ai" | "browser" | "system";
