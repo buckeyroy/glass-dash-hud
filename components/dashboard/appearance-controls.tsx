@@ -1,8 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { createPortal } from "react-dom";
-import { SlidersHorizontal, Upload, X as XIcon } from "lucide-react";
+import {
+  Download,
+  GripHorizontal,
+  ImagePlus,
+  Pin,
+  PinOff,
+  SlidersHorizontal,
+  Upload,
+  X as XIcon,
+} from "lucide-react";
 import {
   BUTTON_SHAPES,
   FONTS,
@@ -10,37 +25,44 @@ import {
   ICON_SETS,
   ICON_WEIGHTS,
   MOTION_PRESETS,
+  SOLID_PRESETS,
   TINTS,
-  clearBgImage,
-  writeBgImage,
+  WALLPAPER_POSITIONS,
+  applyCustomWallpaper,
   type Appearance,
 } from "@/lib/appearance";
 import { DashIcon } from "@/components/dashboard/dash-icon";
+import { useFloatingGeometry } from "@/hooks/use-floating-geometry";
+import {
+  createPersistentStore,
+  usePersistentStore,
+} from "@/lib/persistent-store";
+import { fileToWallpaperBlob, validateImageFile } from "@/lib/wallpaper-image";
+import {
+  clearWallpaper,
+  hasWallpaper,
+  loadWallpaperUrl,
+  saveWallpaper,
+} from "@/lib/wallpaper-store";
 
-async function fileToScaledDataUrl(file: File, maxDim = 1600): Promise<string> {
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error("read failed"));
-    reader.readAsDataURL(file);
-  });
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const el = new window.Image();
-    el.onload = () => resolve(el);
-    el.onerror = () => reject(new Error("decode failed"));
-    el.src = dataUrl;
-  });
-  const scale = Math.min(1, maxDim / Math.max(image.width, image.height));
-  const width = Math.round(image.width * scale);
-  const height = Math.round(image.height * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return dataUrl;
-  ctx.drawImage(image, 0, 0, width, height);
-  return canvas.toDataURL("image/jpeg", 0.82);
-}
+const DRAWER_STATE_KEY = "hud-appearance-drawer-v1";
+
+type DrawerState = { open: boolean; pinned: boolean };
+
+const DEFAULT_DRAWER_STATE: DrawerState = { open: false, pinned: false };
+
+const drawerStore = createPersistentStore<DrawerState>({
+  key: DRAWER_STATE_KEY,
+  parse: (raw) => {
+    if (!raw) return DEFAULT_DRAWER_STATE;
+    try {
+      const parsed = JSON.parse(raw) as Partial<DrawerState>;
+      return { open: parsed.open === true, pinned: parsed.pinned === true };
+    } catch {
+      return DEFAULT_DRAWER_STATE;
+    }
+  },
+});
 
 function ToggleRow({
   label,
@@ -115,49 +137,128 @@ export function AppearanceControls({
   appearance: Appearance;
   onChange: (partial: Partial<Appearance>) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const drawer = usePersistentStore(drawerStore, DEFAULT_DRAWER_STATE);
+  const open = drawer.open;
+  const pinned = drawer.pinned;
+  const [wallpaperReady, setWallpaperReady] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [wallpaperError, setWallpaperError] = useState<string | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const popRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const isGradient = appearance.backdrop === "gradient";
+  const isColor = appearance.backdrop === "color";
+  const isCustom = appearance.backdrop === "custom";
+
+  const updateDrawer = useCallback(
+    (patch: Partial<DrawerState>) => {
+      drawerStore.set({ ...drawerStore.getSnapshot(), ...patch });
+    },
+    []
+  );
+
+  const {
+    geo,
+    rootRef,
+    beginMove,
+    beginResize,
+    interacting,
+  } = useFloatingGeometry<HTMLDivElement>({
+    storageKey: "hud-appearance-drawer-geo-v1",
+    defaultWidth: 320,
+    defaultHeight: 760,
+    minWidth: 280,
+    minHeight: 320,
+    defaultX:
+      typeof window === "undefined"
+        ? 32
+        : Math.max(12, window.innerWidth - 320 - 16),
+    defaultY: 16,
+    onEscape: () => updateDrawer({ open: false, pinned: false }),
+  });
 
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (btnRef.current?.contains(target) || popRef.current?.contains(target)) {
-        return;
-      }
-      setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKey);
+    let cancelled = false;
+    void hasWallpaper().then((exists) => {
+      if (!cancelled) setWallpaperReady(exists);
+    });
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKey);
+      cancelled = true;
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open || pinned) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (btnRef.current?.contains(target) || rootRef.current?.contains(target)) {
+        return;
+      }
+      updateDrawer({ open: false });
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [open, pinned, rootRef, updateDrawer]);
+
+  async function acceptWallpaperFile(file: File) {
+    const invalid = validateImageFile(file);
+    if (invalid) {
+      setWallpaperError(invalid);
+      return;
+    }
+    setWallpaperError(null);
+    setUploading(true);
+    try {
+      const blob = await fileToWallpaperBlob(file);
+      if (!(await saveWallpaper(blob))) {
+        setWallpaperError("That image could not be stored. Try a smaller one.");
+        return;
+      }
+      const url = await loadWallpaperUrl();
+      applyCustomWallpaper(url);
+      setWallpaperReady(true);
+      onChange({ backdrop: "custom" });
+    } catch {
+      setWallpaperError("Could not decode that image.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function onPickImage(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
-    try {
-      const scaled = await fileToScaledDataUrl(file);
-      if (writeBgImage(scaled)) {
-        onChange({ backdrop: "custom" });
-      } else {
-        window.alert("That image is too large to store. Try a smaller one.");
-      }
-    } catch {
-      window.alert("Could not load that image.");
-    }
+    if (file) await acceptWallpaperFile(file);
   }
 
-  function onRemoveImage() {
-    clearBgImage();
+  useEffect(() => {
+    if (!open) return;
+    function onPaste(event: ClipboardEvent) {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            event.preventDefault();
+            void acceptWallpaperFile(file);
+            return;
+          }
+        }
+      }
+    }
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+    // acceptWallpaperFile is stable per render for current appearance handler.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  async function onRemoveImage() {
+    await clearWallpaper();
+    applyCustomWallpaper(null);
+    setWallpaperReady(false);
+    setWallpaperError(null);
     onChange({ backdrop: "image" });
   }
 
@@ -168,7 +269,7 @@ export function AppearanceControls({
         type="button"
         aria-expanded={open}
         aria-label="Glass, style, typography, backdrop, icons, and layout"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => updateDrawer({ open: !open })}
         className="flex h-8 w-8 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
       >
         <SlidersHorizontal className="h-4 w-4" />
@@ -176,32 +277,78 @@ export function AppearanceControls({
       {open
         ? createPortal(
             <div
-              ref={popRef}
+              ref={rootRef}
               role="dialog"
               aria-label="Appearance settings"
-              className="glass-panel appearance-drawer fixed inset-y-4 right-4 z-50 w-[min(320px,calc(100vw-2rem))] overflow-y-auto rounded-3xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
+              aria-modal="false"
+              tabIndex={-1}
+              data-pinned={pinned ? "true" : undefined}
+              className={`glass-panel appearance-drawer fixed z-50 flex flex-col overflow-hidden rounded-3xl outline-none ${
+                pinned
+                  ? "shadow-[0_34px_100px_rgba(0,0,0,0.65)]"
+                  : "shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
+              }`}
+              style={
+                {
+                  left: geo.x,
+                  top: geo.y,
+                  width: geo.width,
+                  height: geo.height,
+                  transition: interacting
+                    ? "none"
+                    : "left 260ms cubic-bezier(0.22, 1, 0.36, 1), top 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+                } as CSSProperties
+              }
             >
-              <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-white/8 text-white/75">
+              <div
+                className="flex cursor-grab touch-none select-none items-center justify-between gap-3 border-b border-white/10 bg-black/15 px-4 py-3 active:cursor-grabbing"
+                onPointerDown={beginMove}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <GripHorizontal className="h-4 w-4 shrink-0 text-white/30" />
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-white/8 text-white/75">
                     <SlidersHorizontal className="h-4 w-4" />
                   </span>
-                  <div>
-                    <p className="text-sm font-semibold">Appearance</p>
-                    <p className="mt-0.5 text-xs text-white/55">
-                      Floating style drawer
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">Appearance</p>
+                    <p className="mt-0.5 truncate text-xs text-white/55">
+                      {pinned ? "Pinned drawer · drag to move" : "Drag to move, resize from the corner"}
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Close appearance settings"
-                  onClick={() => setOpen(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-white/55 hover:bg-white/10 hover:text-white"
+                <div
+                  className="flex shrink-0 items-center gap-1.5"
+                  data-no-drag="true"
                 >
-                  <XIcon />
-                </button>
+                  <button
+                    type="button"
+                    title={pinned ? "Unpin drawer" : "Pin drawer open"}
+                    aria-label={pinned ? "Unpin appearance drawer" : "Pin appearance drawer open"}
+                    aria-pressed={pinned}
+                    onClick={() => updateDrawer({ pinned: !pinned, open: true })}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                      pinned
+                        ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/35 hover:bg-emerald-400/25 hover:text-emerald-100"
+                        : "bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {pinned ? (
+                      <Pin className="h-3.5 w-3.5 fill-current" />
+                    ) : (
+                      <PinOff className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close appearance settings"
+                    onClick={() => updateDrawer({ open: false, pinned: false })}
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
+                  >
+                    <XIcon className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-4" data-no-drag="true">
               <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
                 <div>
                   <p className="text-sm font-semibold">Liquid glass</p>
@@ -488,47 +635,159 @@ export function AppearanceControls({
               <div className="mt-5 border-t border-white/10 pt-4">
                 <p className="text-sm font-semibold">Backdrop</p>
                 <p className="mt-1 text-xs text-white/60">
-                  Room photo, a color gradient, or your own image.
+                  Room photo, a solid color, a gradient, or your own image.
                 </p>
 
-                <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white/6 p-1 text-xs">
-                  {(["image", "gradient", "custom"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => onChange({ backdrop: mode })}
-                      className={`liquid-btn rounded-full py-1.5 font-medium transition ${
-                        appearance.backdrop === mode
-                          ? "bg-emerald-400 text-emerald-950"
-                          : "text-white/60 hover:text-white"
-                      }`}
-                    >
-                      {mode === "image" ? "Photo" : mode === "custom" ? "Image" : "Gradient"}
-                    </button>
-                  ))}
+                <div className="mt-3 grid grid-cols-4 gap-1 rounded-full bg-white/6 p-1 text-xs">
+                  {(["image", "color", "gradient", "custom"] as const).map(
+                    (mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => onChange({ backdrop: mode })}
+                        className={`liquid-btn rounded-full py-1.5 font-medium transition ${
+                          appearance.backdrop === mode
+                            ? "bg-emerald-400 text-emerald-950"
+                            : "text-white/60 hover:text-white"
+                        }`}
+                      >
+                        {mode === "image"
+                          ? "Photo"
+                          : mode === "color"
+                            ? "Color"
+                            : mode === "custom"
+                              ? "Image"
+                              : "Gradient"}
+                      </button>
+                    )
+                  )}
                 </div>
 
-                {appearance.backdrop === "custom" ? (
+                {isColor ? (
+                  <div className="mt-4 space-y-3">
+                    <div
+                      className="h-12 w-full rounded-xl ring-1 ring-white/15"
+                      style={{
+                        background: `radial-gradient(circle at 50% 18%, rgba(255,255,255,0.075), transparent 62%), ${appearance.bgColor}`,
+                      }}
+                      aria-hidden
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      {SOLID_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          title={preset.label}
+                          onClick={() => onChange({ bgColor: preset.hex })}
+                          className={`h-7 w-7 rounded-full ring-2 ${
+                            appearance.bgColor.toLowerCase() === preset.hex
+                              ? "ring-emerald-400"
+                              : "ring-white/15"
+                          }`}
+                          style={{ backgroundColor: preset.hex }}
+                        />
+                      ))}
+                    </div>
+                    <ColorField
+                      label="Background color"
+                      value={appearance.bgColor}
+                      onChange={(hex) => onChange({ bgColor: hex })}
+                    />
+                  </div>
+                ) : null}
+
+                {isCustom ? (
                   <div className="mt-4 space-y-2">
-                    <label className="liquid-btn flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/85 hover:bg-white/10">
-                      <Upload className="h-4 w-4" />
-                      Choose image
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={onPickImage}
-                        className="hidden"
-                      />
-                    </label>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={onPickImage}
+                      className="hidden"
+                    />
                     <button
                       type="button"
-                      onClick={onRemoveImage}
-                      className="liquid-btn w-full rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/10 hover:text-white"
+                      onClick={() => fileRef.current?.click()}
+                      disabled={uploading}
+                      className="liquid-btn flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/85 hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      {wallpaperReady ? (
+                        <ImagePlus className="h-4 w-4" />
+                      ) : (
+                        <Upload className="h-4 w-4" />
+                      )}
+                      {uploading
+                        ? "Processing image…"
+                        : wallpaperReady
+                          ? "Replace image"
+                          : "Choose image"}
+                    </button>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => fileRef.current?.click()}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          fileRef.current?.click();
+                        }
+                      }}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        setDragOver(true);
+                      }}
+                      onDragLeave={() => setDragOver(false)}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        setDragOver(false);
+                        const file = event.dataTransfer.files?.[0];
+                        if (file) void acceptWallpaperFile(file);
+                      }}
+                      className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-3 py-3 text-center text-[11px] transition ${
+                        dragOver
+                          ? "border-emerald-400/70 bg-emerald-400/10 text-emerald-100"
+                          : "border-white/15 text-white/45 hover:border-white/25 hover:text-white/65"
+                      }`}
+                    >
+                      <Download className="h-4 w-4" />
+                      Drop an image here or paste from the clipboard
+                    </div>
+                    {wallpaperReady ? (
+                      <div className="grid grid-cols-3 gap-1 rounded-full bg-white/6 p-1 text-[11px]">
+                        {WALLPAPER_POSITIONS.map((position) => (
+                          <button
+                            key={position.id}
+                            type="button"
+                            onClick={() =>
+                              onChange({ wallpaperPosition: position.id })
+                            }
+                            className={`rounded-full py-1.5 font-medium transition ${
+                              appearance.wallpaperPosition === position.id
+                                ? "bg-emerald-400 text-emerald-950"
+                                : "text-white/60 hover:text-white"
+                            }`}
+                          >
+                            {position.label}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                    {wallpaperError ? (
+                      <p role="alert" className="text-[11px] text-rose-300">
+                        {wallpaperError}
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => void onRemoveImage()}
+                      disabled={!wallpaperReady || uploading}
+                      className="liquid-btn w-full rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Remove image
                     </button>
                     <p className="text-[11px] text-white/45">
-                      Stored in your browser · large images are downscaled.
+                      Stored on this device in IndexedDB · downscaled to 2048px
+                      WebP.
                     </p>
                   </div>
                 ) : null}
@@ -658,11 +917,27 @@ export function AppearanceControls({
                 <div className="mt-3 space-y-3">
                   <ToggleRow
                     label="Floating sidebar"
-                    hint="Detached glass rail"
+                    hint="Detached glass rail (or drag it anywhere when on)"
                     checked={appearance.floatingSidebar}
                     onChange={(value) => onChange({ floatingSidebar: value })}
                   />
+                  <ToggleRow
+                    label="Pinned icon rail"
+                    hint="Left menu shrinks to icons and peeks open on hover"
+                    checked={appearance.pinnedRail}
+                    onChange={(value) => onChange({ pinnedRail: value })}
+                  />
                 </div>
+              </div>
+              </div>
+              <div
+                role="separator"
+                aria-label="Resize appearance drawer"
+                title="Drag to resize"
+                className="absolute bottom-0 right-0 z-10 h-6 w-6 cursor-nwse-resize touch-none"
+                onPointerDown={beginResize}
+              >
+                <span className="absolute bottom-2 right-1.5 h-2.5 w-2.5 rounded-br-md border-b-2 border-r-2 border-white/30" />
               </div>
             </div>,
             document.body

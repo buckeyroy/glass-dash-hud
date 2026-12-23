@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import {
   APPEARANCE_KEY,
   applyAppearance,
+  applyCustomWallpaper,
   clampAppearance,
   DEFAULT_APPEARANCE,
   persistAppearance,
@@ -11,6 +12,7 @@ import {
   type Appearance,
 } from "@/lib/appearance";
 import { readStoredValue } from "@/lib/storage";
+import { loadWallpaperUrl } from "@/lib/wallpaper-store";
 
 const CHANGE_EVENT = "hud-appearance";
 
@@ -36,10 +38,27 @@ function getServerSnapshot() {
 export function useAppearance() {
   const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const appearance = clampAppearance(JSON.parse(raw) as Partial<Appearance>);
+  const isCustom = appearance.backdrop === "custom";
 
   useEffect(() => {
     applyAppearance(appearance);
-  }, [appearance]);
+
+    if (!isCustom) {
+      applyCustomWallpaper(null);
+      return;
+    }
+
+    let cancelled = false;
+    void loadWallpaperUrl().then((url) => {
+      if (cancelled) return;
+      applyCustomWallpaper(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // `appearance` is derived from `raw`, so depending on `raw` is sufficient.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raw]);
 
   function update(partial: Partial<Appearance>) {
     persistAppearance(clampAppearance({ ...readAppearance(), ...partial }));

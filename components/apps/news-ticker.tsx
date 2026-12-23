@@ -27,7 +27,7 @@ export function NewsTicker() {
   }, []);
 
   return (
-    <div className="news-ticker liquid-bar mb-5 flex h-10 items-center overflow-hidden rounded-2xl border border-white/8 bg-black/20">
+    <div className="news-ticker liquid-bar flex h-10 items-center overflow-hidden rounded-2xl border border-white/8 bg-black/20">
       <div className="flex shrink-0 items-center gap-2 border-r border-white/10 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-200">
         <Rss className="h-3.5 w-3.5" />
         News

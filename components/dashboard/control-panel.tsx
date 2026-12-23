@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { APPS, type AppId } from "@/lib/apps";
 import { APP_MARK, APP_NAME, APP_TAGLINE } from "@/lib/brand";
@@ -31,7 +31,8 @@ import {
   dashSystemIcon,
   type DashIconName,
 } from "@/components/dashboard/dash-icon";
-import { PanelLeftClose, Plus } from "lucide-react";
+import { GripHorizontal, PanelLeftClose, Pin, PinOff, Plus } from "lucide-react";
+import { useFloatingGeometry } from "@/hooks/use-floating-geometry";
 import { SYSTEM_MONITORS } from "@/lib/system-monitors";
 import { BOARD_CONFIG } from "@/lib/boards";
 import { useWidgetOrder } from "@/hooks/use-widget-order";
@@ -97,39 +98,36 @@ export function ControlPanel() {
 
   const [sidebarDragWidth, setSidebarDragWidth] = useState<number | null>(null);
   const sidebarResizeStart = useRef<{ x: number; w: number } | null>(null);
-
-  function onSidebarResizePointerDown(event: React.PointerEvent) {
-    event.preventDefault();
-    sidebarResizeStart.current = { x: event.clientX, w: appearance.sidebarWidth };
-    setSidebarDragWidth(appearance.sidebarWidth);
-    const clampWidth = (clientX: number) => {
-      const start = sidebarResizeStart.current;
-      if (!start) return appearance.sidebarWidth;
-      return Math.max(190, Math.min(420, start.w + (clientX - start.x)));
-    };
-    const onMove = (moveEvent: PointerEvent) => {
-      if (!sidebarResizeStart.current) return;
-      setSidebarDragWidth(clampWidth(moveEvent.clientX));
-    };
-    const onUp = (upEvent: PointerEvent) => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      if (sidebarResizeStart.current) {
-        updateAppearance({
-          sidebarWidth: Math.round(clampWidth(upEvent.clientX)),
-        });
-      }
-      sidebarResizeStart.current = null;
-      setSidebarDragWidth(null);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  }
+  const sidebarMoveRef = useRef(false);
 
   const {
     preferences: { panel, appView, aiView, sidebarCollapsed },
     update: updateWorkspace,
   } = useWorkspacePreferences();
+  const pinRail = appearance.pinnedRail;
+  const floatSidebar = appearance.floatingSidebar;
+  const [railPeek, setRailPeek] = useState(false);
+  const railIconOnly = pinRail ? !railPeek : sidebarCollapsed;
+
+  const {
+    geo: sidebarGeo,
+    rootRef: sidebarFloatRef,
+    beginMove: beginSidebarMove,
+    setGeometry: setSidebarGeometry,
+    interacting: sidebarInteracting,
+  } = useFloatingGeometry<HTMLElement>({
+    storageKey: "hud-floating-sidebar-geo-v1",
+    defaultWidth: Math.max(220, appearance.sidebarWidth),
+    defaultHeight:
+      typeof window === "undefined"
+        ? 720
+        : Math.min(760, Math.max(420, window.innerHeight - 96)),
+    minWidth: 76,
+    minHeight: 320,
+    defaultX: 24,
+    defaultY: 48,
+  });
+
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "short",
@@ -276,8 +274,52 @@ export function ControlPanel() {
     .map((id) => ({ id, label: board.labels[id] }))
     .filter((item): item is { id: string; label: string } => Boolean(item.label));
 
-  const floatSidebar = appearance.floatingSidebar;
   const effectiveSidebarWidth = sidebarDragWidth ?? appearance.sidebarWidth;
+  const floatSidebarWidth = railIconOnly
+    ? 76
+    : floatSidebar
+      ? sidebarGeo.width
+      : effectiveSidebarWidth;
+  const floatSidebarStyle: CSSProperties = {
+    left: sidebarGeo.x,
+    top: sidebarGeo.y,
+    width: railIconOnly ? 76 : sidebarGeo.width,
+    height: sidebarGeo.height,
+    transition: sidebarInteracting || sidebarDragWidth !== null
+      ? "none"
+      : "left 240ms cubic-bezier(0.22, 1, 0.36, 1), top 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+  };
+
+  function onSidebarResizePointerDown(event: React.PointerEvent) {
+    event.preventDefault();
+    const startWidth = floatSidebar ? sidebarGeo.width : appearance.sidebarWidth;
+    sidebarResizeStart.current = { x: event.clientX, w: startWidth };
+    setSidebarDragWidth(startWidth);
+    const clampWidth = (clientX: number) => {
+      const start = sidebarResizeStart.current;
+      if (!start) return startWidth;
+      return Math.max(76, Math.min(420, start.w + (clientX - start.x)));
+    };
+    const onMove = (moveEvent: PointerEvent) => {
+      if (!sidebarResizeStart.current) return;
+      const next = clampWidth(moveEvent.clientX);
+      setSidebarDragWidth(next);
+      if (floatSidebar) setSidebarGeometry({ width: Math.max(190, next) });
+    };
+    const onUp = (upEvent: PointerEvent) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (sidebarResizeStart.current) {
+        const next = Math.max(190, Math.round(clampWidth(upEvent.clientX)));
+        if (floatSidebar) setSidebarGeometry({ width: next });
+        updateAppearance({ sidebarWidth: next });
+      }
+      sidebarResizeStart.current = null;
+      setSidebarDragWidth(null);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
   const shellBase =
     "min-h-[min(840px,calc(100vh-32px))] w-full max-w-[1440px]";
   const shellClass = floatSidebar
@@ -285,6 +327,26 @@ export function ControlPanel() {
     : `glass-panel flex ${shellBase} overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]`;
   const outerClass =
     "relative flex min-h-screen w-full items-center justify-center px-3 py-4 sm:px-8";
+  const floatSidebarReserve = (() => {
+    if (!floatSidebar || typeof window === "undefined") return 0;
+    const railLeft = sidebarGeo.x;
+    const railRight = sidebarGeo.x + floatSidebarWidth;
+    const viewport = window.innerWidth;
+    if (railRight < viewport * 0.5) {
+      return Math.max(0, railRight + 16);
+    }
+    if (railLeft > viewport * 0.5) {
+      return Math.max(0, viewport - railLeft + 16);
+    }
+    return 0;
+  })();
+  const floatSidebarReserveRight = (() => {
+    if (!floatSidebar || typeof window === "undefined") return 0;
+    if (sidebarGeo.x <= window.innerWidth * 0.5) return 0;
+    return floatSidebarReserve;
+  })();
+  const floatSidebarReserveLeft =
+    floatSidebarReserve && !floatSidebarReserveRight ? floatSidebarReserve : 0;
 
   function onSidebarItemClick(id: string) {
     if (id === "home") {
@@ -334,59 +396,172 @@ export function ControlPanel() {
   }
 
   return (
-    <div className={outerClass}>
+    <div
+      className={outerClass}
+      style={
+        floatSidebar
+          ? {
+              paddingLeft: floatSidebarReserveLeft,
+              paddingRight: floatSidebarReserveRight,
+            }
+          : undefined
+      }
+    >
       <LiquidFX />
       <SystemCountsBridge />
       <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
 
       <div className={shellClass}>
         <aside
-          className={`relative hidden shrink-0 flex-col py-6 transition-[width,padding] duration-300 lg:flex ${
+          ref={floatSidebar ? sidebarFloatRef : undefined}
+          className={`hidden shrink-0 flex-col py-6 lg:flex ${
             floatSidebar
-              ? "glass-panel rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)] "
-              : "liquid-menu border-r border-white/8 bg-black/12 "
-          }${sidebarCollapsed ? "px-3" : "px-4"}`}
-          style={{
-            width: sidebarCollapsed ? 76 : effectiveSidebarWidth,
-            transition: sidebarDragWidth !== null ? "none" : undefined,
-          }}
+              ? "glass-panel fixed z-30 overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.52)]"
+              : `relative ${
+                  railIconOnly
+                    ? "overflow-visible"
+                    : "overflow-hidden"
+                } liquid-menu border-r border-white/8 bg-black/12`
+          }${railIconOnly ? " px-3" : " px-4"}`}
+          style={
+            floatSidebar
+              ? floatSidebarStyle
+              : {
+                  width: railIconOnly ? 76 : effectiveSidebarWidth,
+                  transition:
+                    sidebarDragWidth !== null
+                      ? "none"
+                      : "width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }
+          }
+          onPointerEnter={
+            pinRail
+              ? () => {
+                  if (!sidebarInteracting && !sidebarMoveRef.current) {
+                    setRailPeek(true);
+                  }
+                }
+              : undefined
+          }
+          onPointerLeave={
+            pinRail
+              ? (event) => {
+                  if (sidebarInteracting || sidebarMoveRef.current) return;
+                  const next = event.relatedTarget as Node | null;
+                  if (!next || !event.currentTarget.contains(next)) {
+                    setRailPeek(false);
+                  }
+                }
+              : undefined
+          }
+          onFocus={
+            pinRail
+              ? (event) => {
+                  const target = event.target as HTMLElement | null;
+                  if (target?.matches(":focus-visible")) setRailPeek(true);
+                }
+              : undefined
+          }
+          onBlur={
+            pinRail
+              ? (event) => {
+                  if (sidebarInteracting || sidebarMoveRef.current) return;
+                  const next = event.relatedTarget as Node | null;
+                  if (!next || !event.currentTarget.contains(next)) {
+                    setRailPeek(false);
+                  }
+                }
+              : undefined
+          }
         >
+          {floatSidebar ? (
+            <div
+              role="separator"
+              aria-label="Drag to move sidebar"
+              title="Drag to move the floating sidebar"
+              onPointerDown={(event) => {
+                sidebarMoveRef.current = true;
+                beginSidebarMove(event);
+                const clear = () => {
+                  sidebarMoveRef.current = false;
+                  window.removeEventListener("pointerup", clear);
+                  window.removeEventListener("pointercancel", clear);
+                };
+                window.addEventListener("pointerup", clear);
+                window.addEventListener("pointercancel", clear);
+              }}
+              className={`mb-3 flex cursor-grab touch-none select-none items-center justify-center ${railIconOnly ? "py-1" : "gap-2 px-2 py-1"} rounded-xl bg-white/[0.04] active:cursor-grabbing`}
+            >
+              <GripHorizontal className="h-4 w-4 shrink-0 text-white/30" />
+              {!railIconOnly ? (
+                <span className="text-[11px] uppercase tracking-[0.16em] text-white/35">
+                  Drag sidebar
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           <div
             className={`flex items-center ${
-              sidebarCollapsed ? "flex-col gap-3" : "gap-3 px-2"
+              railIconOnly ? "flex-col gap-3" : "gap-3 px-2"
             }`}
           >
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-400 text-xs font-bold tracking-tight text-emerald-950 shadow-[0_8px_24px_rgba(52,211,153,0.24)]">
               {APP_MARK}
             </span>
-            <div className={sidebarCollapsed ? "hidden" : ""}>
+            <div className={railIconOnly ? "hidden" : ""}>
               <p className="font-semibold">{APP_NAME}</p>
               <p className="text-xs text-white/45">{APP_TAGLINE}</p>
             </div>
-            <button
-              type="button"
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-expanded={!sidebarCollapsed}
-              onClick={() =>
-                updateWorkspace({ sidebarCollapsed: !sidebarCollapsed })
-              }
-              className={`flex h-8 w-8 items-center justify-center rounded-xl text-white/45 hover:bg-white/8 hover:text-white ${
-                sidebarCollapsed ? "" : "ml-auto"
-              }`}
-            >
-              {sidebarCollapsed ? (
-                <DashIcon name="ui:expand" className="h-4 w-4" />
-              ) : (
-                <DashIcon name="ui:collapse" className="h-4 w-4" />
-              )}
-            </button>
+            <div className={`flex items-center gap-1 ${railIconOnly ? "" : "ml-auto"}`}>
+              <button
+                type="button"
+                title={pinRail ? "Unpin icon rail" : "Pin icon-only rail"}
+                aria-label={pinRail ? "Unpin icon rail" : "Pin icon-only rail"}
+                aria-pressed={pinRail}
+                onClick={(event) => {
+                  updateAppearance({ pinnedRail: !pinRail });
+                  setRailPeek(false);
+                  if (pinRail) event.currentTarget.blur();
+                }}
+                className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                  pinRail
+                    ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30"
+                    : "text-white/45 hover:bg-white/8 hover:text-white"
+                }`}
+              >
+                {pinRail ? (
+                  <Pin className="h-4 w-4 fill-current" />
+                ) : (
+                  <PinOff className="h-4 w-4" />
+                )}
+              </button>
+              {!pinRail ? (
+                <button
+                  type="button"
+                  title={railIconOnly ? "Expand sidebar" : "Collapse sidebar to icons"}
+                  aria-label={
+                    railIconOnly ? "Expand sidebar" : "Collapse sidebar to icons"
+                  }
+                  aria-expanded={!railIconOnly}
+                  onClick={() =>
+                    updateWorkspace({ sidebarCollapsed: !sidebarCollapsed })
+                  }
+                  className="flex h-8 w-8 items-center justify-center rounded-xl text-white/45 transition hover:bg-white/8 hover:text-white"
+                >
+                  {railIconOnly ? (
+                    <DashIcon name="ui:expand" className="h-4 w-4" />
+                  ) : (
+                    <DashIcon name="ui:collapse" className="h-4 w-4" />
+                  )}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <nav className="mt-8" aria-label="Workspaces">
             <p
               className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
-                sidebarCollapsed ? "sr-only" : ""
+                railIconOnly ? "sr-only" : ""
               }`}
             >
               Workspaces
@@ -400,7 +575,7 @@ export function ControlPanel() {
                   onClick={() => openPanel(workspace.id)}
                   aria-current={panel === workspace.id ? "page" : undefined}
                   className={`liquid-btn flex w-full items-center rounded-xl py-2.5 text-sm transition ${
-                    sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                    railIconOnly ? "justify-center px-0" : "gap-3 px-3"
                   } ${
                     panel === workspace.id
                       ? "bg-emerald-400/12 text-emerald-200 ring-1 ring-emerald-300/20"
@@ -408,7 +583,7 @@ export function ControlPanel() {
                   }`}
                 >
                   <DashIcon name={dashPanelIcon(workspace.id)} className="h-4 w-4" />
-                  <span className={sidebarCollapsed ? "sr-only" : ""}>
+                  <span className={railIconOnly ? "sr-only" : ""}>
                     {workspace.label}
                   </span>
                 </button>
@@ -422,7 +597,7 @@ export function ControlPanel() {
           >
             <p
               className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
-                sidebarCollapsed ? "sr-only" : ""
+                railIconOnly ? "sr-only" : ""
               }`}
             >
               {panelTitle(panel)}
@@ -453,7 +628,7 @@ export function ControlPanel() {
                     aria-current={active ? "page" : undefined}
                     aria-pressed={isBoardTile && item.id !== "home" ? pinned : undefined}
                     className={`liquid-btn relative flex w-full items-center rounded-xl py-2.5 text-left text-sm transition ${
-                      sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                      railIconOnly ? "justify-center px-0" : "gap-3 px-3"
                     } ${
                       active
                         ? "bg-emerald-400 text-emerald-950"
@@ -465,12 +640,12 @@ export function ControlPanel() {
                     <DashIcon name={iconName} className="h-4 w-4" />
                     <span
                       className={
-                        sidebarCollapsed ? "sr-only" : "truncate flex-1"
+                        railIconOnly ? "sr-only" : "truncate flex-1"
                       }
                     >
                       {item.label}
                     </span>
-                    {!sidebarCollapsed && isBoardTile && item.id !== "home" ? (
+                    {!railIconOnly && isBoardTile && item.id !== "home" ? (
                       <span
                         aria-hidden="true"
                         className={`shrink-0 rounded-full p-1 transition ${
@@ -486,7 +661,7 @@ export function ControlPanel() {
                         )}
                       </span>
                     ) : null}
-                    {!sidebarCollapsed && count ? (
+                    {!railIconOnly && count ? (
                       <Badge
                         variant="secondary"
                         className={`shrink-0 ${
@@ -500,7 +675,7 @@ export function ControlPanel() {
                         {count > 99 ? "99+" : count}
                       </Badge>
                     ) : null}
-                    {sidebarCollapsed && count ? (
+                    {railIconOnly && count ? (
                       <span
                         aria-hidden="true"
                         className={`absolute right-1 top-1 h-2 w-2 rounded-full ${
@@ -538,12 +713,12 @@ export function ControlPanel() {
               <div className="flex items-center justify-between gap-2 px-3">
                 <p
                   className={`text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
-                    sidebarCollapsed ? "sr-only" : ""
+                    railIconOnly ? "sr-only" : ""
                   }`}
                 >
                   Closed tiles
                 </p>
-                {closedTiles.length > 1 && !sidebarCollapsed ? (
+                {closedTiles.length > 1 && !railIconOnly ? (
                   <button
                     type="button"
                     onClick={restoreAllClosedTiles}
@@ -558,7 +733,7 @@ export function ControlPanel() {
                 {closedTiles.length === 0 ? (
                   <p
                     className={`px-3 py-2 text-xs text-white/35 ${
-                      sidebarCollapsed ? "hidden" : ""
+                      railIconOnly ? "hidden" : ""
                     }`}
                   >
                     Drag a tile here to close it.
@@ -576,7 +751,7 @@ export function ControlPanel() {
                       }}
                       onClick={() => restoreClosedTile(tile.id)}
                       className={`liquid-btn flex w-full items-center rounded-xl py-2 text-left text-sm text-white/50 transition hover:bg-white/6 hover:text-white ${
-                        sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3"
+                        railIconOnly ? "justify-center px-0" : "gap-3 px-3"
                       }`}
                     >
                       <DashIcon
@@ -585,12 +760,12 @@ export function ControlPanel() {
                       />
                       <span
                         className={
-                          sidebarCollapsed ? "sr-only" : "truncate flex-1"
+                          railIconOnly ? "sr-only" : "truncate flex-1"
                         }
                       >
                         {tile.label}
                       </span>
-                      {!sidebarCollapsed ? (
+                      {!railIconOnly ? (
                         <span className="text-xs text-emerald-300/70">+</span>
                       ) : null}
                     </button>
@@ -602,7 +777,7 @@ export function ControlPanel() {
 
           <div
             className={`mt-6 flex items-center border-t border-white/8 pt-5 ${
-              sidebarCollapsed ? "justify-center" : "gap-3 px-2"
+              railIconOnly ? "justify-center" : "gap-3 px-2"
             }`}
           >
             <Avatar className="h-9 w-9 border border-white/15">
@@ -610,13 +785,13 @@ export function ControlPanel() {
                 AM
               </AvatarFallback>
             </Avatar>
-            <div className={sidebarCollapsed ? "hidden" : ""}>
+            <div className={railIconOnly ? "hidden" : ""}>
               <p className="text-sm font-medium">Alex Morgan</p>
               <p className="text-xs text-white/40">Local workspace</p>
             </div>
           </div>
 
-          {!sidebarCollapsed ? (
+          {!railIconOnly ? (
             <span
               role="separator"
               aria-orientation="vertical"
@@ -624,6 +799,17 @@ export function ControlPanel() {
               onPointerDown={onSidebarResizePointerDown}
               className="absolute right-0 top-0 hidden h-full w-1.5 cursor-ew-resize bg-transparent transition hover:bg-emerald-400/30 lg:block"
             />
+          ) : null}
+          {floatSidebar ? (
+            <div
+              role="separator"
+              aria-label="Resize floating sidebar"
+              title="Drag to resize"
+              className="absolute bottom-0 right-0 z-10 h-6 w-6 cursor-nwse-resize touch-none"
+              onPointerDown={onSidebarResizePointerDown}
+            >
+              <span className="absolute bottom-2 right-1.5 h-2.5 w-2.5 rounded-br-md border-b-2 border-r-2 border-white/30" />
+            </div>
           ) : null}
         </aside>
 
@@ -642,8 +828,8 @@ export function ControlPanel() {
           </header>
 
           <main className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-9">
-            <header className="flex flex-wrap items-end justify-between gap-4">
-              <div>
+            <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
+              <div className="min-w-0 shrink-0">
                 <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/45">
                   {panelSummary(panel)}
                 </p>
@@ -652,9 +838,10 @@ export function ControlPanel() {
                 </h1>
                 <p className="mt-1 text-sm text-white/55">{today}</p>
               </div>
+              <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:basis-72">
+                <NewsTicker />
+              </div>
             </header>
-
-            <NewsTicker />
 
             <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
               {sidebarItems.map((item) => {

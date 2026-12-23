@@ -48,15 +48,19 @@ type FloatingGeometryOptions = {
   defaultHeight: number;
   minWidth?: number;
   minHeight?: number;
+  defaultX?: number;
+  defaultY?: number;
   onEscape?: () => void;
 };
 
-export function useFloatingGeometry({
+export function useFloatingGeometry<T extends HTMLElement = HTMLDivElement>({
   storageKey,
   defaultWidth,
   defaultHeight,
   minWidth = 280,
   minHeight = 220,
+  defaultX,
+  defaultY,
   onEscape,
 }: FloatingGeometryOptions) {
   const clamp = useCallback(
@@ -112,17 +116,26 @@ export function useFloatingGeometry({
       defaultHeight,
       Math.max(minHeight, window.innerHeight - 72)
     );
-    return {
-      x: Math.max(EDGE, window.innerWidth - width - 32),
-      y: 56,
+    return clamp({
+      x: defaultX ?? Math.max(EDGE, window.innerWidth - width - 32),
+      y: defaultY ?? 56,
       width,
       height,
-    };
-  }, [clamp, defaultHeight, defaultWidth, minHeight, minWidth, storageKey]);
+    });
+  }, [
+    clamp,
+    defaultHeight,
+    defaultWidth,
+    defaultX,
+    defaultY,
+    minHeight,
+    minWidth,
+    storageKey,
+  ]);
 
   const [geo, setGeo] = useState<FloatingGeometry>(() => readInitial());
   const [interacting, setInteracting] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<T>(null);
   const geoRef = useRef(geo);
   const interactionRef = useRef<Interaction | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
@@ -318,12 +331,22 @@ export function useFloatingGeometry({
     [startInteraction]
   );
 
+  const setGeometry = useCallback(
+    (next: Partial<FloatingGeometry>) => {
+      applyGeometry({ ...geoRef.current, ...next });
+      writeStoredValue(storageKey, JSON.stringify(geoRef.current));
+    },
+    [applyGeometry, storageKey]
+  );
+
   return {
     geo,
     rootRef,
     beginMove,
     beginResize,
     snapToCorner,
+    setGeometry,
     interacting,
   };
 }
+

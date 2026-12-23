@@ -1,6 +1,7 @@
 import { readStoredValue, removeStoredValue, writeStoredValue } from "@/lib/storage";
 
-export type Backdrop = "image" | "gradient" | "custom";
+export type Backdrop = "image" | "color" | "gradient" | "custom";
+export type WallpaperPosition = "center" | "top" | "bottom";
 export type MotionPreset = "off" | "subtle" | "fluid" | "cinematic";
 export type IconSetId = "line" | "duotone" | "filled" | "glyph";
 export type ButtonShape = "pill" | "rounded" | "sharp";
@@ -15,6 +16,8 @@ export type Appearance = {
   gradientFrom: string;
   gradientTo: string;
   gradientAngle: number;
+  bgColor: string;
+  wallpaperPosition: WallpaperPosition;
   liquid: boolean;
   motion: MotionPreset;
   iconSet: IconSetId;
@@ -22,6 +25,8 @@ export type Appearance = {
   iconWeight: IconWeight;
   floatingSidebar: boolean;
   sidebarWidth: number;
+  /** Pin the left menu as an icon-only rail that expands on hover/focus. */
+  pinnedRail: boolean;
   fontFamily: string;
   fontColor: string;
   fontScale: number;
@@ -79,18 +84,21 @@ export const ICON_WEIGHTS: {
   { id: "bold", label: "Bold", blurb: "Confident 2.6px strokes" },
 ];
 
-const BG_IMAGE_KEY = "hud-bg-image-v1";
+const LEGACY_BG_IMAGE_KEY = "hud-bg-image-v1";
 
+/** @deprecated Use the wallpaper store helpers in `lib/wallpaper-store.ts`. */
 export function readBgImage(): string | null {
-  return readStoredValue(BG_IMAGE_KEY);
+  return readStoredValue(LEGACY_BG_IMAGE_KEY);
 }
 
+/** @deprecated Use the wallpaper store helpers in `lib/wallpaper-store.ts`. */
 export function writeBgImage(dataUrl: string): boolean {
-  return writeStoredValue(BG_IMAGE_KEY, dataUrl);
+  return writeStoredValue(LEGACY_BG_IMAGE_KEY, dataUrl);
 }
 
+/** @deprecated Use the wallpaper store helpers in `lib/wallpaper-store.ts`. */
 export function clearBgImage() {
-  removeStoredValue(BG_IMAGE_KEY);
+  removeStoredValue(LEGACY_BG_IMAGE_KEY);
 }
 
 export const APPEARANCE_KEY = "hud-appearance-v4";
@@ -104,6 +112,8 @@ export const DEFAULT_APPEARANCE: Appearance = {
   gradientFrom: "#0ea5e9",
   gradientTo: "#7c3aed",
   gradientAngle: 135,
+  bgColor: "#07111f",
+  wallpaperPosition: "center",
   liquid: true,
   motion: "fluid",
   iconSet: "line",
@@ -111,6 +121,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   iconWeight: "regular",
   floatingSidebar: false,
   sidebarWidth: 232,
+  pinnedRail: false,
   fontFamily: "sans",
   fontColor: "#ffffff",
   fontScale: 16,
@@ -135,6 +146,24 @@ export const GRADIENT_PRESETS = [
   { id: "dusk", label: "Dusk", from: "#1e3a8a", to: "#0f172a" },
   { id: "ember", label: "Ember", from: "#ef4444", to: "#7c2d12" },
 ] as const;
+
+export const SOLID_PRESETS = [
+  { id: "obsidian", label: "Obsidian", hex: "#07111f" },
+  { id: "midnight", label: "Midnight", hex: "#0d1b2a" },
+  { id: "ocean", label: "Ocean", hex: "#102337" },
+  { id: "forest", label: "Forest", hex: "#10231c" },
+  { id: "plum", label: "Plum", hex: "#1c1326" },
+  { id: "charcoal", label: "Charcoal", hex: "#16181d" },
+] as const;
+
+export const WALLPAPER_POSITIONS: {
+  id: WallpaperPosition;
+  label: string;
+}[] = [
+  { id: "center", label: "Center" },
+  { id: "top", label: "Top" },
+  { id: "bottom", label: "Bottom" },
+];
 
 export const MOTION_PRESETS: {
   id: MotionPreset;
@@ -201,7 +230,9 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
     blur: clamp(value.blur ?? DEFAULT_APPEARANCE.blur, 0, 48),
     deskDim: clamp(value.deskDim ?? DEFAULT_APPEARANCE.deskDim, 0, 0.7),
     backdrop:
-      value.backdrop === "gradient" || value.backdrop === "custom"
+      value.backdrop === "gradient" ||
+      value.backdrop === "custom" ||
+      value.backdrop === "color"
         ? value.backdrop
         : "image",
     gradientFrom: safeHex(value.gradientFrom, DEFAULT_APPEARANCE.gradientFrom),
@@ -211,6 +242,11 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       0,
       360
     ),
+    bgColor: safeHex(value.bgColor, DEFAULT_APPEARANCE.bgColor),
+    wallpaperPosition:
+      value.wallpaperPosition === "top" || value.wallpaperPosition === "bottom"
+        ? value.wallpaperPosition
+        : "center",
     liquid:
       typeof value.liquid === "boolean"
         ? value.liquid
@@ -236,6 +272,10 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       190,
       420
     ),
+    pinnedRail:
+      typeof value.pinnedRail === "boolean"
+        ? value.pinnedRail
+        : DEFAULT_APPEARANCE.pinnedRail,
     fontFamily: FONTS.some((f) => f.id === value.fontFamily)
       ? (value.fontFamily as string)
       : DEFAULT_APPEARANCE.fontFamily,
@@ -287,6 +327,8 @@ export function applyAppearance(appearance: Appearance) {
   root.style.setProperty("--desk-from", appearance.gradientFrom);
   root.style.setProperty("--desk-to", appearance.gradientTo);
   root.style.setProperty("--desk-angle", `${appearance.gradientAngle}deg`);
+  root.style.setProperty("--desk-color", appearance.bgColor);
+  root.style.setProperty("--desk-pos", appearance.wallpaperPosition);
   root.dataset.backdrop = appearance.backdrop;
   root.dataset.liquid = appearance.liquid ? "on" : "off";
   root.dataset.motion = appearance.motion;
@@ -303,11 +345,17 @@ export function applyAppearance(appearance: Appearance) {
   root.style.setProperty("--app-font", font.stack);
   root.style.setProperty("--app-fg", appearance.fontColor);
   root.style.fontSize = `${appearance.fontScale}px`;
+}
 
-  if (appearance.backdrop === "custom") {
-    const image = readBgImage();
-    if (image) root.style.setProperty("--desk-custom", `url("${image}")`);
+/** Install the resolved custom wallpaper URL on the root element. */
+export function applyCustomWallpaper(url: string | null) {
+  const root = document.documentElement;
+  if (!url) {
+    root.style.removeProperty("--desk-custom");
+    return;
   }
+  const image = url.replace(/"/g, "%22");
+  root.style.setProperty("--desk-custom", `url("${image}")`);
 }
 
 export function persistAppearance(appearance: Appearance) {

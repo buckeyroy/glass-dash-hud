@@ -176,6 +176,18 @@
   transform: scale(1.08);
 }
 
+:root[data-backdrop="color"] .desk-wallpaper {
+  background:
+    radial-gradient(
+      circle at 50% 18%,
+      rgba(255, 255, 255, 0.075),
+      transparent 62%
+    ),
+    linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
+    var(--desk-color, #07111f);
+  filter: saturate(1.05);
+}
+
 :root[data-backdrop="gradient"] .desk-wallpaper {
   background:
     linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
@@ -186,7 +198,8 @@
 :root[data-backdrop="custom"] .desk-wallpaper {
   background:
     linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
-    var(--desk-custom, url("/desktop-room.jpg")) center / cover no-repeat;
+    var(--desk-custom, url("/desktop-room.jpg"))
+      var(--desk-pos, center) / cover no-repeat;
   filter: saturate(1.02);
 }
 
