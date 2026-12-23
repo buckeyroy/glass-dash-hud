@@ -70,6 +70,11 @@
   --lg-drop:
     0 26px 60px rgba(2, 8, 23, 0.5),
     0 8px 22px rgba(14, 165, 233, 0.12);
+  /* Hover / press feel — written by applyAppearance() from the Appearance drawer. */
+  --hover-lift: 3px;
+  --hover-scale: 1;
+  --press-scale: 0.955;
+  --hover-wobble: 0deg;
   --lg-edge-soft: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.28),
@@ -296,8 +301,63 @@
     box-shadow 200ms ease;
 }
 
+.liquid-btn:hover {
+  transform: scale(var(--hover-scale));
+}
+
 .liquid-btn:active {
-  transform: scale(0.955);
+  transform: scale(var(--press-scale));
+}
+
+/* Wobble is opt-in from the Appearance drawer (0° by default). */
+@keyframes hover-wobble {
+  0% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(0deg);
+  }
+  25% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(calc(var(--hover-wobble) * -1));
+  }
+  50% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(var(--hover-wobble));
+  }
+  75% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(calc(var(--hover-wobble) * -0.6));
+  }
+  100% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(0deg);
+  }
+}
+
+@keyframes hover-wobble-lift {
+  0% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(0deg);
+  }
+  25% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(calc(var(--hover-wobble) * -1));
+  }
+  50% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(var(--hover-wobble));
+  }
+  75% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(calc(var(--hover-wobble) * -0.6));
+  }
+  100% {
+    transform: translateY(calc(var(--hover-lift) * -1))
+      scale(var(--hover-scale)) rotate(0deg);
+  }
+}
+
+:root[data-hover-wobble="on"] .liquid-btn:hover {
+  animation: hover-wobble-lift 520ms cubic-bezier(0.22, 1, 0.36, 1) 1;
 }
 
 :root:not([data-liquid="off"]) .liquid-btn:hover {
@@ -329,8 +389,15 @@
   .liquid-btn {
     transition: none;
   }
+  .liquid-btn:hover,
   .liquid-btn:active {
     transform: none;
+  }
+  .liquid-btn:hover,
+  .expand-card[data-state="idle"]:hover,
+  :root[data-hover-wobble="on"] .liquid-btn:hover,
+  :root[data-hover-wobble="on"] .expand-card[data-state="idle"]:hover {
+    animation: none !important;
   }
   :root:not([data-liquid="off"]) .liquid-btn::after {
     display: none;
@@ -364,7 +431,8 @@
 }
 
 :root[data-motion="cinematic"] .expand-card[data-state="idle"]:hover {
-  transform: translateY(-4px) scale(1.012);
+  transform: translateY(calc((var(--hover-lift) + 1px) * -1))
+    scale(calc(var(--hover-scale) + 0.012));
 }
 
 :root[data-motion="cinematic"] .expand-card {
@@ -461,10 +529,45 @@
 }
 
 .expand-card[data-state="idle"]:hover {
-  transform: translateY(-3px);
+  transform: translateY(calc(var(--hover-lift) * -1)) scale(var(--hover-scale));
   box-shadow:
     0 28px 58px rgba(2, 8, 23, 0.66),
     0 10px 26px rgba(16, 185, 129, 0.18);
+}
+
+:root[data-hover-wobble="on"] .expand-card[data-state="idle"]:hover {
+  animation: hover-wobble 560ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+/* Cinematic tiles also lift +1px and scale +1.2%, so their wobble matches. */
+:root[data-hover-wobble="on"][data-motion="cinematic"]
+  .expand-card[data-state="idle"]:hover {
+  animation-name: hover-wobble-cinematic;
+}
+
+@keyframes hover-wobble-cinematic {
+  0% {
+    transform: translateY(calc((var(--hover-lift) + 1px) * -1))
+      scale(calc(var(--hover-scale) + 0.012)) rotate(0deg);
+  }
+  25% {
+    transform: translateY(calc((var(--hover-lift) + 1px) * -1))
+      scale(calc(var(--hover-scale) + 0.012))
+      rotate(calc(var(--hover-wobble) * -1));
+  }
+  50% {
+    transform: translateY(calc((var(--hover-lift) + 1px) * -1))
+      scale(calc(var(--hover-scale) + 0.012)) rotate(var(--hover-wobble));
+  }
+  75% {
+    transform: translateY(calc((var(--hover-lift) + 1px) * -1))
+      scale(calc(var(--hover-scale) + 0.012))
+      rotate(calc(var(--hover-wobble) * -0.6));
+  }
+  100% {
+    transform: translateY(calc((var(--hover-lift) + 1px) * -1))
+      scale(calc(var(--hover-scale) + 0.012)) rotate(0deg);
+  }
 }
 
 .primary-widget-grid {
@@ -568,7 +671,9 @@
   }
 }
 
-.primary-widget-grid .expand-card {
+/* Only tiles that actually enter the board animate; tiles already on screen
+   keep their hover transform instead of replaying the fly-in. */
+.primary-widget-grid .expand-card.is-entering {
   animation: card-fly-in 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -600,6 +705,7 @@
   }
 
   .primary-widget-grid .expand-card,
+  .primary-widget-grid .expand-card.is-entering,
   .primary-widget-grid .expand-card.is-exiting {
     animation: none;
   }

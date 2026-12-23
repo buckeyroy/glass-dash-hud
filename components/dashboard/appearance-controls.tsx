@@ -321,6 +321,80 @@ export function AppearanceControls({
                   })}
                 </div>
 
+                <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/45">
+                    Hover motion
+                  </p>
+                  <p className="mt-1 text-[11px] text-white/50">
+                    How far tiles and buttons pop up, scale, and wobble under
+                    the pointer. Motion preset “Off” and reduced-motion still
+                    disable all of it.
+                  </p>
+                  <label className="mt-3 block text-xs text-white/65">
+                    Hover lift · {appearance.hoverLift}px
+                    <input
+                      type="range"
+                      min={0}
+                      max={12}
+                      step={0.5}
+                      value={appearance.hoverLift}
+                      onChange={(event) =>
+                        onChange({ hoverLift: Number(event.target.value) })
+                      }
+                      className="mt-2 w-full accent-emerald-400"
+                    />
+                  </label>
+                  <label className="mt-3 block text-xs text-white/65">
+                    Hover scale · {Math.round(appearance.hoverScale * 100)}%
+                    <input
+                      type="range"
+                      min={100}
+                      max={108}
+                      step={0.5}
+                      value={Math.round(appearance.hoverScale * 100)}
+                      onChange={(event) =>
+                        onChange({
+                          hoverScale: Number(event.target.value) / 100,
+                        })
+                      }
+                      className="mt-2 w-full accent-emerald-400"
+                    />
+                  </label>
+                  <label className="mt-3 block text-xs text-white/65">
+                    Press scale · {Math.round(appearance.pressScale * 100)}%
+                    <input
+                      type="range"
+                      min={85}
+                      max={100}
+                      step={0.5}
+                      value={Math.round(appearance.pressScale * 100)}
+                      onChange={(event) =>
+                        onChange({
+                          pressScale: Number(event.target.value) / 100,
+                        })
+                      }
+                      className="mt-2 w-full accent-emerald-400"
+                    />
+                  </label>
+                  <label className="mt-3 block text-xs text-white/65">
+                    Wobble ·{" "}
+                    {appearance.hoverWobble === 0
+                      ? "off"
+                      : `${appearance.hoverWobble}°`}
+                    <input
+                      type="range"
+                      min={0}
+                      max={6}
+                      step={0.5}
+                      value={appearance.hoverWobble}
+                      onChange={(event) =>
+                        onChange({ hoverWobble: Number(event.target.value) })
+                      }
+                      className="mt-2 w-full accent-emerald-400"
+                    />
+                  </label>
+                </div>
+
                 <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-white/45">
                   Button shape
                 </p>

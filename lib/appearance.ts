@@ -25,6 +25,10 @@ export type Appearance = {
   fontFamily: string;
   fontColor: string;
   fontScale: number;
+  hoverLift: number;
+  hoverScale: number;
+  pressScale: number;
+  hoverWobble: number;
 };
 
 export const FONTS = [
@@ -110,6 +114,10 @@ export const DEFAULT_APPEARANCE: Appearance = {
   fontFamily: "sans",
   fontColor: "#ffffff",
   fontScale: 16,
+  hoverLift: 3,
+  hoverScale: 1,
+  pressScale: 0.955,
+  hoverWobble: 0,
 };
 
 export const TINTS = [
@@ -158,6 +166,10 @@ const ICON_WEIGHT_IDS: readonly IconWeight[] = ["thin", "regular", "bold"];
 
 function clamp(n: number, min: number, max: number) {
   return Math.min(max, Math.max(min, n));
+}
+
+function safeNumber(value: unknown, fallback: number) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
 function safeHex(value: string | undefined, fallback: string): string {
@@ -233,6 +245,26 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       13,
       20
     ),
+    hoverLift: clamp(
+      Math.round(safeNumber(value.hoverLift, DEFAULT_APPEARANCE.hoverLift) * 2) / 2,
+      0,
+      12
+    ),
+    hoverScale: clamp(
+      Math.round(safeNumber(value.hoverScale, DEFAULT_APPEARANCE.hoverScale) * 1000) / 1000,
+      1,
+      1.08
+    ),
+    pressScale: clamp(
+      Math.round(safeNumber(value.pressScale, DEFAULT_APPEARANCE.pressScale) * 1000) / 1000,
+      0.85,
+      1
+    ),
+    hoverWobble: clamp(
+      Math.round(safeNumber(value.hoverWobble, DEFAULT_APPEARANCE.hoverWobble) * 2) / 2,
+      0,
+      6
+    ),
   };
 }
 
@@ -261,6 +293,11 @@ export function applyAppearance(appearance: Appearance) {
   root.dataset.iconSet = appearance.iconSet;
   root.dataset.btn = appearance.buttonShape;
   root.dataset.iconWeight = appearance.iconWeight;
+  root.dataset.hoverWobble = appearance.hoverWobble > 0 ? "on" : "off";
+  root.style.setProperty("--hover-lift", `${appearance.hoverLift}px`);
+  root.style.setProperty("--hover-scale", String(appearance.hoverScale));
+  root.style.setProperty("--press-scale", String(appearance.pressScale));
+  root.style.setProperty("--hover-wobble", `${appearance.hoverWobble}deg`);
 
   const font = FONTS.find((f) => f.id === appearance.fontFamily) ?? FONTS[0];
   root.style.setProperty("--app-font", font.stack);

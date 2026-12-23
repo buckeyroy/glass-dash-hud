@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import {
   Columns2,
   GripVertical,
@@ -21,8 +22,12 @@ import { useMotionEnabled } from "@/hooks/use-motion-enabled";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { useWidgetSizes, type WidgetSize } from "@/hooks/use-widget-sizes";
 import { assertNever } from "@/lib/types";
+import { isViewTransitionCapturing, withViewTransition } from "@/lib/view-transition";
 
 const AUTO_REFRESH_MS = 5 * 60 * 1000;
+const BOARD_SCOPE = "hud-board";
+const FLIP_MS = 340;
+const FLIP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 export type WidgetMode = "preview" | "expanded";
 
@@ -41,6 +46,10 @@ type ExpandingBoardProps = {
   onReorderPinned: (activeId: string, beforeId: string | null) => void;
   onUnpin: (id: string) => void;
 };
+
+function isClosedTileDrag(event: React.DragEvent) {
+  return event.dataTransfer.types.includes("application/x-hud-closed-tile");
+}
 
 export function ExpandingBoard({
   cards,
@@ -61,45 +70,127 @@ export function ExpandingBoard({
   const pinned = pinnedIds
     .map((id) => byId.get(id))
     .filter(Boolean) as BoardCard[];
+  const hasPinnedTiles = pinned.length > 0;
 
-  // FLIP: keep refs to each grid slot and its last measured position so
-  // reorder / pin / unpin / resize animate cards sliding to their new spot.
+  // FLIP: keep refs to each grid slot and its last measured rect so reorder /
+  // pin / unpin / resize animate neighbouring tiles sliding and the tile that
+  // changed size scaling into its new footprint.
   const flipRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const flipCards = useRef<Map<string, HTMLElement>>(new Map());
   const prevRects = useRef<Map<string, DOMRect>>(new Map());
+  const boardRef = useRef<HTMLDivElement>(null);
+  const timers = useRef<number[]>([]);
+  const draggingClosedTile = dragId?.startsWith("closed:") ?? false;
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+
+  function schedule(callback: () => void, ms: number) {
+    const timer = window.setTimeout(callback, ms);
+    timers.current.push(timer);
+  }
+
+  // Reordering and layout changes stay inside one named View Transition group
+  // so neighbouring tiles and the resized tile itself morph together.
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    board.style.viewTransitionName = hasPinnedTiles ? BOARD_SCOPE : "";
+    return () => {
+      board.style.viewTransitionName = "";
+    };
+  }, [hasPinnedTiles]);
+
+  function moveTile(id: string, beforeId: string | null) {
+    withViewTransition(() => {
+      flushSync(() => onReorderPinned(id, beforeId));
+      setDragId(null);
+    }, motionEnabled);
+  }
+
+  function resizeTile(id: string, target: "wide" | "full") {
+    withViewTransition(() => {
+      flushSync(() => toggleSize(id, target));
+    }, motionEnabled);
+  }
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       const fullId = Object.entries(sizes).find(([, size]) => size === "full")?.[0];
-      if (fullId) setSize(fullId, "normal");
+      if (fullId) resizeTile(fullId, "full");
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sizes, setSize]);
+    // resizeTile is intentionally read fresh from closure state each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sizes, setSize, motionEnabled]);
 
   useLayoutEffect(() => {
     const next = new Map<string, DOMRect>();
     flipRefs.current.forEach((el, id) => next.set(id, el.getBoundingClientRect()));
-    if (motionEnabled) {
+
+    // A View Transition already morphs the named tiles from their old snapshot.
+    const skip = !motionEnabled || isViewTransitionCapturing();
+    if (!skip) {
       next.forEach((rect, id) => {
         const old = prevRects.current.get(id);
         if (!old) return;
         const dx = old.left - rect.left;
         const dy = old.top - rect.top;
-        if (dx === 0 && dy === 0) return;
+        const sx = old.width > 0 ? old.width / rect.width : 1;
+        const sy = old.height > 0 ? old.height / rect.height : 1;
+        const translated = dx !== 0 || dy !== 0;
+        const scaled = Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01;
+        if (!translated && !scaled) return;
+
         const el = flipRefs.current.get(id);
+        const card = flipCards.current.get(id);
         if (!el) return;
-        el.style.transition = "transform 0s";
-        el.style.transform = `translate(${dx}px, ${dy}px)`;
-        requestAnimationFrame(() => {
-          el.style.transition = "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)";
+
+        // Tiles that appear or disappear in this pass would otherwise capture
+        // the placeholder frame and animate from a zero-size ghost.
+        if (el.style.transition) {
+          el.style.transition = "";
           el.style.transform = "";
+        }
+
+        const parts: string[] = [];
+        if (translated) parts.push(`translate(${dx}px, ${dy}px)`);
+        if (scaled && card) parts.push(`scale(${sx}, ${sy})`);
+        if (!parts.length) return;
+        el.style.transition = "transform 0s";
+        el.style.transform = parts.join(" ");
+        if (scaled && card) {
+          card.style.transition = "transform 0s";
+          card.style.transformOrigin = "top left";
+        }
+        requestAnimationFrame(() => {
+          el.style.transition = `transform ${FLIP_MS}ms ${FLIP_EASING}`;
+          el.style.transform = "";
+          if (scaled && card) {
+            card.style.transition = `transform ${FLIP_MS}ms ${FLIP_EASING}`;
+            card.style.transform = "";
+          }
         });
+
+        let finished = false;
         const clear = () => {
+          if (finished) return;
+          finished = true;
           el.style.transition = "";
           el.removeEventListener("transitionend", clear);
+          if (scaled && card) {
+            card.style.transition = "";
+            card.style.transformOrigin = "";
+            card.removeEventListener("transitionend", clear);
+          }
         };
+        schedule(clear, FLIP_MS + 120);
         el.addEventListener("transitionend", clear);
+        if (scaled && card) card.addEventListener("transitionend", clear);
       });
     }
     prevRects.current = next;
@@ -113,7 +204,7 @@ export function ExpandingBoard({
     setExiting((current) =>
       current.includes(id) ? current : [...current, id]
     );
-    window.setTimeout(() => {
+    schedule(() => {
       onUnpin(id);
       setExiting((current) => current.filter((x) => x !== id));
     }, 280);
@@ -142,6 +233,20 @@ export function ExpandingBoard({
     }));
   }
 
+  // Tiles that were already on screen when this board mounted stay quiet on
+  // re-renders and workspace switches; only freshly pinned tiles get is-entering.
+  const seenScope = seenForScope(sizesKey);
+  const enteringIds = new Set(
+    pinned.filter((card) => !seenScope.has(card.id)).map((card) => card.id)
+  );
+  useEffect(() => {
+    pinnedIds.forEach((id) => seenScope.add(id));
+    const pinnedSet = new Set(pinnedIds);
+    for (const id of [...seenScope]) {
+      if (!pinnedSet.has(id)) seenScope.delete(id);
+    }
+  }, [pinnedIds, seenScope]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-8">
       <section aria-labelledby="at-a-glance">
@@ -158,22 +263,42 @@ export function ExpandingBoard({
         </div>
 
         <div
-          className="primary-widget-grid"
-          onDragOver={(event) => event.preventDefault()}
+          ref={boardRef}
+          className={`primary-widget-grid${
+            dragId !== null || draggingClosedTile ? " is-dragging" : ""
+          }${draggingClosedTile ? " is-closed-drag" : ""}`}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (isClosedTileDrag(event)) setDragId((current) =>
+              current?.startsWith("closed:") ? current : "closed:"
+            );
+          }}
           onDrop={(event) => {
             event.preventDefault();
+            // Restore a tile dragged in from the sidebar's Closed tiles dock.
+            if (isClosedTileDrag(event)) {
+              const id = event.dataTransfer.getData("application/x-hud-closed-tile");
+              if (id) moveTile(id, null);
+            }
             setDragId(null);
+          }}
+          onDragLeave={(event) => {
+            if (event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              return;
+            }
+            if (draggingClosedTile) setDragId(null);
           }}
         >
           {pinned.map((card) => {
             const size: WidgetSize = sizes[card.id] ?? "normal";
+            const entered = enteringIds.has(card.id);
             return (
               <DropTarget
                 key={card.id}
-                active={dragId !== null && dragId !== card.id}
+                active={dragId !== null && !draggingClosedTile && dragId !== card.id}
                 beforeId={card.id}
                 gridSize={size}
-                onDropBefore={onReorderPinned}
+                onDropBefore={moveTile}
                 innerRef={(el) => {
                   if (el) flipRefs.current.set(card.id, el);
                   else flipRefs.current.delete(card.id);
@@ -182,14 +307,19 @@ export function ExpandingBoard({
                 <BoardCardView
                   card={card}
                   size={size}
+                  entering={entered && motionEnabled}
                   exiting={exiting.includes(card.id)}
                   online={online}
                   refreshKey={refreshKeys[card.id] ?? 0}
                   refreshedAt={refreshedAt[card.id]}
                   onRefresh={refreshWidget}
-                  onToggleWide={(id) => toggleSize(id, "wide")}
-                  onToggleFull={(id) => toggleSize(id, "full")}
+                  onToggleWide={(id) => resizeTile(id, "wide")}
+                  onToggleFull={(id) => resizeTile(id, "full")}
                   onUnpin={handleUnpin}
+                  cardRef={(el) => {
+                    if (el) flipCards.current.set(card.id, el);
+                    else flipCards.current.delete(card.id);
+                  }}
                   draggable
                   onDragStart={(id) => setDragId(id)}
                   onDragEnd={() => setDragId(null)}
@@ -197,8 +327,15 @@ export function ExpandingBoard({
               </DropTarget>
             );
           })}
-          {dragId !== null && pinned.length > 0 ? (
-            <EndDropZone onReorderPinned={onReorderPinned} onDone={() => setDragId(null)} />
+          {draggingClosedTile ? (
+            <div
+              data-drop-restore="true"
+              className="col-span-full flex h-16 items-center justify-center rounded-2xl border border-dashed border-emerald-400/60 bg-emerald-400/10 text-xs text-emerald-200"
+            >
+              Drop here to restore the tile
+            </div>
+          ) : dragId !== null && pinned.length > 0 ? (
+            <EndDropZone onReorderPinned={moveTile} onDone={() => setDragId(null)} />
           ) : null}
         </div>
       </section>
@@ -218,10 +355,10 @@ function EndDropZone({
     <div
       data-drop-end="true"
       aria-hidden="true"
-      className={`col-span-full flex h-16 items-center justify-center rounded-2xl border border-dashed text-xs transition ${
+      className={`col-span-full flex h-16 items-center justify-center rounded-2xl border border-dashed text-xs transition duration-200 ease-out ${
         hover
           ? "border-emerald-400/60 bg-emerald-400/10 text-emerald-200"
-          : "border-white/12 text-white/35"
+          : "border-white/12 bg-transparent text-white/35"
       }`}
       onDragOver={(event) => {
         event.preventDefault();
@@ -268,9 +405,15 @@ function DropTarget({
     <div
       ref={innerRef}
       data-grid-size={gridSize}
-      className={`relative ${gridSize === "full" ? "col-span-full" : ""} ${
+      className={`relative transition-[box-shadow,transform] duration-200 ease-out ${
+        gridSize === "full" ? "col-span-full" : ""
+      } ${
         gridSize === "wide" ? "min-[760px]:col-span-2" : ""
-      } ${hover && active ? "rounded-[22px] ring-2 ring-emerald-400/45 ring-offset-2 ring-offset-transparent" : ""}`}
+      } ${
+        hover && active
+          ? "rounded-[22px] shadow-[0_0_0_2px_rgba(52,211,153,0.5),0_0_0_6px_rgba(52,211,153,0.12)]"
+          : "shadow-[0_0_0_0px_rgba(52,211,153,0),0_0_0_0px_rgba(52,211,153,0)]"
+      }`}
       onDragEnter={(event) => {
         event.stopPropagation();
         if (!active) return;
@@ -297,7 +440,7 @@ function DropTarget({
       }}
     >
       {hover && active ? (
-        <div className="absolute -top-3 left-0 right-0 h-1 rounded-full bg-emerald-400/70" />
+        <div className="absolute -top-3 left-0 right-0 h-1 rounded-full bg-emerald-400/70 transition-opacity duration-200 ease-out" />
       ) : null}
       {children}
     </div>
@@ -320,6 +463,7 @@ function sizeLabel(size: WidgetSize) {
 function BoardCardView({
   card,
   size,
+  entering,
   exiting,
   online,
   refreshKey,
@@ -328,12 +472,14 @@ function BoardCardView({
   onToggleWide,
   onToggleFull,
   onUnpin,
+  cardRef,
   draggable,
   onDragStart,
   onDragEnd,
 }: {
   card: BoardCard;
   size: WidgetSize;
+  entering?: boolean;
   exiting?: boolean;
   online: boolean;
   refreshKey: number;
@@ -342,6 +488,7 @@ function BoardCardView({
   onToggleWide: (id: string) => void;
   onToggleFull: (id: string) => void;
   onUnpin: (id: string) => void;
+  cardRef?: (el: HTMLElement | null) => void;
   draggable?: boolean;
   onDragStart?: (id: string) => void;
   onDragEnd?: () => void;
@@ -352,6 +499,7 @@ function BoardCardView({
 
   return (
     <article
+      ref={cardRef}
       data-state={isFull ? "front" : "idle"}
       data-size={size}
       draggable={draggable}
@@ -362,9 +510,9 @@ function BoardCardView({
       }}
       onDragEnd={() => onDragEnd?.()}
       style={{ "--card-accent": card.accent } as CSSProperties}
-      className={`expand-card${exiting ? " is-exiting" : ""}${
-        isWide ? " expand-card-wide" : ""
-      }${isFull ? " expand-card-full" : ""}`}
+      className={`expand-card${entering ? " is-entering" : ""}${
+        exiting ? " is-exiting" : ""
+      }${isWide ? " expand-card-wide" : ""}${isFull ? " expand-card-full" : ""}`}
     >
       <header className="expand-card-header">
         <div className="flex min-w-0 items-center gap-2">
@@ -473,3 +621,16 @@ function BoardCardView({
     </article>
   );
 }
+
+// Enter/exit animations only apply to tiles that change membership while the
+// board is already on screen; initial board mount still animates as a whole.
+function seenForScope(sizesKey: string) {
+  let seen = seenScopes.get(sizesKey);
+  if (!seen) {
+    seen = new Set<string>();
+    seenScopes.set(sizesKey, seen);
+  }
+  return seen;
+}
+
+const seenScopes = new Map<string, Set<string>>();
