@@ -11,8 +11,8 @@ import { AiStage } from "@/components/ai/ai-stage";
 import { HfChatWindow } from "@/components/ai/hf-chat-window";
 import { HfSpaceWindow } from "@/components/ai/hf-space-window";
 import { MediaWindow } from "@/components/floating/media-window";
-import { AddressBar } from "@/components/browser/address-bar";
 import { NewsTicker } from "@/components/apps/news-ticker";
+import { AppearanceControls } from "@/components/dashboard/appearance-controls";
 import { LiquidFX } from "@/components/dashboard/liquid-fx";
 import { AnnotationLayer } from "@/components/dashboard/annotation-layer";
 import { SystemCountsBridge, SystemHome } from "@/components/system/system-home";
@@ -901,10 +901,13 @@ export function ControlPanel() {
               : ""
           }`}
         >
-          <header className="border-b border-white/8 p-4 sm:px-7 sm:py-5">
-            <AddressBar
+          <header className="flex items-center gap-3 border-b border-white/8 px-4 py-2.5 sm:px-7">
+            <div className="min-w-0 flex-1">
+              <NewsTicker />
+            </div>
+            <AppearanceControls
               appearance={appearance}
-              onAppearance={updateAppearance}
+              onChange={updateAppearance}
             />
           </header>
 
@@ -918,9 +921,6 @@ export function ControlPanel() {
                   {panelTitle(panel)}
                 </h1>
                 <p className="mt-1 text-sm text-white/55">{today}</p>
-              </div>
-              <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:basis-72">
-                <NewsTicker />
               </div>
             </header>
 
