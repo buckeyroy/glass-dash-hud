@@ -7,7 +7,11 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { readStoredValue, writeStoredValue } from "@/lib/storage";
+import {
+  readStoredValue,
+  removeStoredValue,
+  writeStoredValue,
+} from "@/lib/storage";
 
 export type FloatingGeometry = {
   x: number;
@@ -114,7 +118,7 @@ export function useFloatingGeometry<T extends HTMLElement = HTMLDivElement>({
     );
     const height = Math.min(
       defaultHeight,
-      Math.max(minHeight, window.innerHeight - 72)
+      Math.max(minHeight, window.innerHeight - EDGE * 2)
     );
     return clamp({
       x: defaultX ?? Math.max(EDGE, window.innerWidth - width - 32),
@@ -339,6 +343,33 @@ export function useFloatingGeometry<T extends HTMLElement = HTMLDivElement>({
     [applyGeometry, storageKey]
   );
 
+  const resetGeometry = useCallback(() => {
+    removeStoredValue(storageKey);
+    const width = Math.min(
+      defaultWidth,
+      Math.max(minWidth, window.innerWidth - EDGE * 2)
+    );
+    const height = Math.min(
+      defaultHeight,
+      Math.max(minHeight, window.innerHeight - EDGE * 2)
+    );
+    applyGeometry({
+      x: defaultX ?? Math.max(EDGE, window.innerWidth - width - 32),
+      y: defaultY ?? 56,
+      width,
+      height,
+    });
+  }, [
+    applyGeometry,
+    defaultHeight,
+    defaultWidth,
+    defaultX,
+    defaultY,
+    minHeight,
+    minWidth,
+    storageKey,
+  ]);
+
   return {
     geo,
     rootRef,
@@ -346,6 +377,7 @@ export function useFloatingGeometry<T extends HTMLElement = HTMLDivElement>({
     beginResize,
     snapToCorner,
     setGeometry,
+    resetGeometry,
     interacting,
   };
 }

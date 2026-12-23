@@ -12,6 +12,7 @@ import {
   Download,
   GripHorizontal,
   ImagePlus,
+  Magnet,
   Pin,
   PinOff,
   SlidersHorizontal,
@@ -19,6 +20,7 @@ import {
   X as XIcon,
 } from "lucide-react";
 import {
+  BUILTIN_WALLPAPERS,
   BUTTON_SHAPES,
   FONTS,
   GRADIENT_PRESETS,
@@ -30,9 +32,13 @@ import {
   WALLPAPER_POSITIONS,
   applyCustomWallpaper,
   type Appearance,
+  type Backdrop,
 } from "@/lib/appearance";
 import { DashIcon } from "@/components/dashboard/dash-icon";
-import { useFloatingGeometry } from "@/hooks/use-floating-geometry";
+import {
+  useFloatingGeometry,
+  type FloatingCorner,
+} from "@/hooks/use-floating-geometry";
 import {
   createPersistentStore,
   usePersistentStore,
@@ -46,10 +52,30 @@ import {
 } from "@/lib/wallpaper-store";
 
 const DRAWER_STATE_KEY = "hud-appearance-drawer-v1";
+const DRAWER_GEO_STORAGE_KEY = "hud-appearance-drawer-geo-v1";
+
+/** Drawer chrome is kept to the viewport minus the 12px edge on each side. */
+const DRAWER_MAX_HEIGHT_INSET = 24;
+const DRAWER_DEFAULT_WIDTH = 320;
 
 type DrawerState = { open: boolean; pinned: boolean };
 
 const DEFAULT_DRAWER_STATE: DrawerState = { open: false, pinned: false };
+
+const CORNERS: { id: FloatingCorner; label: string }[] = [
+  { id: "top-left", label: "Snap top left" },
+  { id: "top-right", label: "Snap top right" },
+  { id: "bottom-left", label: "Snap bottom left" },
+  { id: "bottom-right", label: "Snap bottom right" },
+];
+
+const BACKDROP_MODES: { id: Backdrop; label: string }[] = [
+  { id: "image", label: "Room" },
+  { id: "color", label: "Color" },
+  { id: "gradient", label: "Grad" },
+  { id: "preset", label: "Scenes" },
+  { id: "custom", label: "Mine" },
+];
 
 const drawerStore = createPersistentStore<DrawerState>({
   key: DRAWER_STATE_KEY,
@@ -64,6 +90,35 @@ const drawerStore = createPersistentStore<DrawerState>({
   },
 });
 
+function ToggleSwitch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative h-5 w-9 shrink-0 rounded-full transition ${
+        checked ? "bg-emerald-400" : "bg-white/15"
+      }`}
+    >
+      <span
+        className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
+          checked ? "left-[18px]" : "left-0.5"
+        }`}
+      />
+    </button>
+  );
+}
+
 function ToggleRow({
   label,
   hint,
@@ -76,28 +131,46 @@ function ToggleRow({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <p className="text-xs font-medium text-white/85">{label}</p>
-        {hint ? <p className="mt-0.5 text-[11px] text-white/50">{hint}</p> : null}
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-          checked ? "bg-emerald-400" : "bg-white/15"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
-            checked ? "left-[22px]" : "left-0.5"
-          }`}
-        />
-      </button>
+    <div
+      className="flex items-center justify-between gap-3"
+      title={hint}
+    >
+      <p className="min-w-0 truncate text-xs font-medium text-white/85">
+        {label}
+      </p>
+      <ToggleSwitch checked={checked} onChange={onChange} label={label} />
     </div>
+  );
+}
+
+function CompactSlider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="flex h-[18px] items-center justify-between gap-3 text-[11px] leading-none text-white/65">
+      <span className="min-w-0 truncate">{label}</span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="h-4 w-28 shrink-0 accent-emerald-400"
+      />
+    </label>
   );
 }
 
@@ -111,9 +184,9 @@ function ColorField({
   onChange: (hex: string) => void;
 }) {
   return (
-    <label className="flex items-center justify-between gap-2 text-xs text-white/65">
+    <label className="flex h-5 items-center justify-between gap-2 text-[11px] text-white/65">
       {label}
-      <span className="relative h-7 w-10 overflow-hidden rounded-lg ring-1 ring-white/20">
+      <span className="relative h-5 w-8 overflow-hidden rounded-md ring-1 ring-white/20">
         <input
           type="color"
           value={value}
@@ -127,6 +200,46 @@ function ColorField({
         />
       </span>
     </label>
+  );
+}
+
+function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  className = "",
+}: {
+  options: readonly { id: T; label: string; title?: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      className={`grid gap-0.5 rounded-full bg-white/6 p-0.5 text-[11px] ${className}`}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      {options.map((option) => {
+        const active = value === option.id;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            title={option.title}
+            aria-pressed={active}
+            onClick={() => onChange(option.id)}
+            className={`truncate rounded-full px-1 py-0.5 font-medium leading-tight transition ${
+              active
+                ? "bg-emerald-400 text-emerald-950"
+                : "text-white/60 hover:text-white"
+            }`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -144,11 +257,17 @@ export function AppearanceControls({
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [wallpaperError, setWallpaperError] = useState<string | null>(null);
+  const [showSnap, setShowSnap] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const manualResizeRef = useRef(false);
+  const interactHeightRef = useRef<number | null>(null);
   const isGradient = appearance.backdrop === "gradient";
   const isColor = appearance.backdrop === "color";
   const isCustom = appearance.backdrop === "custom";
+  const isPreset = appearance.backdrop === "preset";
 
   const updateDrawer = useCallback(
     (patch: Partial<DrawerState>) => {
@@ -162,20 +281,83 @@ export function AppearanceControls({
     rootRef,
     beginMove,
     beginResize,
+    snapToCorner,
+    resetGeometry,
+    setGeometry,
     interacting,
   } = useFloatingGeometry<HTMLDivElement>({
-    storageKey: "hud-appearance-drawer-geo-v1",
-    defaultWidth: 320,
-    defaultHeight: 760,
+    storageKey: DRAWER_GEO_STORAGE_KEY,
+    defaultWidth: DRAWER_DEFAULT_WIDTH,
+    defaultHeight:
+      typeof window === "undefined"
+        ? 900
+        : Math.max(480, window.innerHeight - 32),
     minWidth: 280,
     minHeight: 320,
     defaultX:
       typeof window === "undefined"
         ? 32
-        : Math.max(12, window.innerWidth - 320 - 16),
-    defaultY: 16,
+        : Math.max(12, window.innerWidth - DRAWER_DEFAULT_WIDTH - 16),
+    defaultY: 12,
     onEscape: () => updateDrawer({ open: false, pinned: false }),
   });
+
+  // Track an explicit height resize so auto-fit never fights a drag or undoes
+  // a size the user chose by hand.
+  useEffect(() => {
+    if (interacting) {
+      if (interactHeightRef.current === null) {
+        interactHeightRef.current = geo.height;
+      }
+      return;
+    }
+    if (interactHeightRef.current !== null) {
+      if (Math.abs(geo.height - interactHeightRef.current) > 6) {
+        manualResizeRef.current = true;
+      }
+      interactHeightRef.current = null;
+    }
+  }, [interacting, geo.height]);
+
+  /** Grow or shrink the drawer so every setting fits exactly, up to the viewport. */
+  const fitToContent = useCallback(() => {
+    if (!open || interacting || manualResizeRef.current) return;
+    if (typeof window === "undefined") return;
+    const root = rootRef.current;
+    const content = contentRef.current;
+    const scroller = scrollerRef.current;
+    if (!root || !content) return;
+    const chrome =
+      root.clientHeight -
+      (scroller ? scroller.clientHeight : root.clientHeight);
+    const needed = Math.ceil((chrome > 0 ? chrome : 36) + content.scrollHeight + 2);
+    const viewportCap = Math.max(320, window.innerHeight - DRAWER_MAX_HEIGHT_INSET);
+    const target = Math.min(viewportCap, Math.max(needed, 320));
+    if (Math.abs(target - geo.height) > 2) {
+      setGeometry({ height: target });
+    }
+  }, [geo.height, interacting, open, rootRef, setGeometry]);
+
+  useEffect(() => {
+    if (!open) return;
+    const frame = window.requestAnimationFrame(fitToContent);
+    return () => window.cancelAnimationFrame(frame);
+  }, [
+    open,
+    appearance.backdrop,
+    wallpaperReady,
+    uploading,
+    wallpaperError,
+    showSnap,
+    manualResizeRef,
+    fitToContent,
+  ]);
+
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener("resize", fitToContent);
+    return () => window.removeEventListener("resize", fitToContent);
+  }, [open, fitToContent]);
 
   useEffect(() => {
     if (!open) return;
@@ -187,6 +369,21 @@ export function AppearanceControls({
       cancelled = true;
     };
   }, [open]);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.shiftKey &&
+        event.key.toLowerCase() === "a"
+      ) {
+        event.preventDefault();
+        updateDrawer({ open: !drawerStore.getSnapshot().open });
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [updateDrawer]);
 
   useEffect(() => {
     if (!open || pinned) return;
@@ -262,6 +459,10 @@ export function AppearanceControls({
     onChange({ backdrop: "image" });
   }
 
+  const activeMotion = MOTION_PRESETS.find(
+    (preset) => preset.id === appearance.motion
+  );
+
   return (
     <div className="relative">
       <button
@@ -301,32 +502,63 @@ export function AppearanceControls({
               }
             >
               <div
-                className="flex cursor-grab touch-none select-none items-center justify-between gap-3 border-b border-white/10 bg-black/15 px-4 py-3 active:cursor-grabbing"
+                className="flex cursor-grab touch-none select-none items-center justify-between gap-2 border-b border-white/10 bg-black/15 px-3 py-2 active:cursor-grabbing"
                 onPointerDown={beginMove}
+                onDoubleClick={(event) => {
+                  if (
+                    (event.target as HTMLElement).closest(
+                      "button, a, input, label, [data-no-drag]"
+                    )
+                  ) {
+                    return;
+                  }
+                  manualResizeRef.current = false;
+                  resetGeometry();
+                }}
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <GripHorizontal className="h-4 w-4 shrink-0 text-white/30" />
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-white/8 text-white/75">
-                    <SlidersHorizontal className="h-4 w-4" />
+                  <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-white/30" />
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/8 text-white/75">
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">Appearance</p>
-                    <p className="mt-0.5 truncate text-xs text-white/55">
-                      {pinned ? "Pinned drawer · drag to move" : "Drag to move, resize from the corner"}
+                    <p className="truncate text-sm font-semibold leading-tight">
+                      Appearance
+                    </p>
+                    <p className="truncate text-[10px] leading-tight text-white/50">
+                      {pinned
+                        ? "Pinned · double-click resets"
+                        : "Drag · double-click resets"}
                     </p>
                   </div>
                 </div>
                 <div
-                  className="flex shrink-0 items-center gap-1.5"
+                  className="flex shrink-0 items-center gap-1"
                   data-no-drag="true"
                 >
                   <button
                     type="button"
+                    title="Snap drawer to a corner"
+                    aria-label="Toggle corner snap controls"
+                    aria-expanded={showSnap}
+                    onClick={() => setShowSnap((value) => !value)}
+                    className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+                      showSnap
+                        ? "bg-white/12 text-white"
+                        : "bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <Magnet className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
                     title={pinned ? "Unpin drawer" : "Pin drawer open"}
-                    aria-label={pinned ? "Unpin appearance drawer" : "Pin appearance drawer open"}
+                    aria-label={
+                      pinned ? "Unpin appearance drawer" : "Pin appearance drawer open"
+                    }
                     aria-pressed={pinned}
                     onClick={() => updateDrawer({ pinned: !pinned, open: true })}
-                    className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                    className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
                       pinned
                         ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/35 hover:bg-emerald-400/25 hover:text-emerald-100"
                         : "bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
@@ -342,593 +574,616 @@ export function AppearanceControls({
                     type="button"
                     aria-label="Close appearance settings"
                     onClick={() => updateDrawer({ open: false, pinned: false })}
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
                   >
-                    <XIcon className="h-4 w-4" />
+                    <XIcon className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto p-4" data-no-drag="true">
-              <div className="mb-4 flex items-center justify-between gap-3 border-b border-white/10 pb-4">
-                <div>
-                  <p className="text-sm font-semibold">Liquid glass</p>
-                  <p className="mt-0.5 text-xs text-white/55">
-                    Reflective edges &amp; specular sheen
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={appearance.liquid}
-                  aria-label="Toggle liquid glass"
-                  onClick={() => onChange({ liquid: !appearance.liquid })}
-                  className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                    appearance.liquid ? "bg-emerald-400" : "bg-white/15"
-                  }`}
+              {showSnap ? (
+                <div
+                  data-no-drag="true"
+                  className="flex items-center gap-1.5 border-b border-white/10 bg-black/20 px-3 py-1.5"
                 >
-                  <span
-                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
-                      appearance.liquid ? "left-[22px]" : "left-0.5"
-                    }`}
-                  />
-                </button>
-              </div>
-
-              <p className="text-sm font-semibold">Glass</p>
-              <p className="mt-1 text-xs text-white/60">
-                Tint the panel and how much of the room shows through.
-              </p>
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {TINTS.map((tint) => (
-                  <button
-                    key={tint.id}
-                    type="button"
-                    title={tint.label}
-                    onClick={() => onChange({ tint: tint.hex })}
-                    className={`h-7 w-7 rounded-full ring-2 ${
-                      appearance.tint.toLowerCase() === tint.hex
-                        ? "ring-emerald-400"
-                        : "ring-white/15"
-                    }`}
-                    style={{ backgroundColor: tint.hex }}
-                  />
-                ))}
-                <label className="relative h-7 w-7 overflow-hidden rounded-full ring-2 ring-white/15">
-                  <span className="sr-only">Custom tint</span>
-                  <input
-                    type="color"
-                    value={appearance.tint}
-                    onChange={(event) => onChange({ tint: event.target.value })}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  />
-                  <span
-                    className="block h-full w-full"
-                    style={{ backgroundColor: appearance.tint }}
-                  />
-                </label>
-              </div>
-
-              <label className="mt-4 block text-xs text-white/65">
-                Panel see-through
-                <input
-                  type="range"
-                  min={4}
-                  max={85}
-                  value={Math.round(appearance.opacity * 100)}
-                  onChange={(event) =>
-                    onChange({ opacity: Number(event.target.value) / 100 })
-                  }
-                  className="mt-2 w-full accent-emerald-400"
-                />
-              </label>
-              <label className="mt-3 block text-xs text-white/65">
-                Panel blur
-                <input
-                  type="range"
-                  min={0}
-                  max={48}
-                  value={appearance.blur}
-                  onChange={(event) => onChange({ blur: Number(event.target.value) })}
-                  className="mt-2 w-full accent-emerald-400"
-                />
-              </label>
-
-              <div className="mt-5 border-t border-white/10 pt-4">
-                <p className="text-sm font-semibold">Style</p>
-                <p className="mt-1 text-xs text-white/60">
-                  Motion, button shape, and icon stroke weight.
-                </p>
-
-                <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-white/45">
-                  Motion
-                </p>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {MOTION_PRESETS.map((preset) => {
-                    const active = appearance.motion === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => onChange({ motion: preset.id })}
-                        className={`rounded-2xl border px-3 py-2.5 text-left transition ${
-                          active
-                            ? "border-emerald-400/50 bg-emerald-400/15"
-                            : "border-white/10 bg-white/5 hover:bg-white/8"
-                        }`}
-                      >
-                        <span className="block text-xs font-semibold">
-                          {preset.label}
-                        </span>
-                        <span className="mt-0.5 block text-[11px] text-white/55">
-                          {preset.blurb}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/45">
-                    Hover motion
-                  </p>
-                  <p className="mt-1 text-[11px] text-white/50">
-                    How far tiles and buttons pop up, scale, and wobble under
-                    the pointer. Motion preset “Off” and reduced-motion still
-                    disable all of it.
-                  </p>
-                  <label className="mt-3 block text-xs text-white/65">
-                    Hover lift · {appearance.hoverLift}px
-                    <input
-                      type="range"
-                      min={0}
-                      max={12}
-                      step={0.5}
-                      value={appearance.hoverLift}
-                      onChange={(event) =>
-                        onChange({ hoverLift: Number(event.target.value) })
-                      }
-                      className="mt-2 w-full accent-emerald-400"
-                    />
-                  </label>
-                  <label className="mt-3 block text-xs text-white/65">
-                    Hover scale · {Math.round(appearance.hoverScale * 100)}%
-                    <input
-                      type="range"
-                      min={100}
-                      max={108}
-                      step={0.5}
-                      value={Math.round(appearance.hoverScale * 100)}
-                      onChange={(event) =>
-                        onChange({
-                          hoverScale: Number(event.target.value) / 100,
-                        })
-                      }
-                      className="mt-2 w-full accent-emerald-400"
-                    />
-                  </label>
-                  <label className="mt-3 block text-xs text-white/65">
-                    Press scale · {Math.round(appearance.pressScale * 100)}%
-                    <input
-                      type="range"
-                      min={85}
-                      max={100}
-                      step={0.5}
-                      value={Math.round(appearance.pressScale * 100)}
-                      onChange={(event) =>
-                        onChange({
-                          pressScale: Number(event.target.value) / 100,
-                        })
-                      }
-                      className="mt-2 w-full accent-emerald-400"
-                    />
-                  </label>
-                  <label className="mt-3 block text-xs text-white/65">
-                    Wobble ·{" "}
-                    {appearance.hoverWobble === 0
-                      ? "off"
-                      : `${appearance.hoverWobble}°`}
-                    <input
-                      type="range"
-                      min={0}
-                      max={6}
-                      step={0.5}
-                      value={appearance.hoverWobble}
-                      onChange={(event) =>
-                        onChange({ hoverWobble: Number(event.target.value) })
-                      }
-                      className="mt-2 w-full accent-emerald-400"
-                    />
-                  </label>
-                </div>
-
-                <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-white/45">
-                  Button shape
-                </p>
-                <div className="mt-2 grid grid-cols-3 gap-1 rounded-full bg-white/6 p-1 text-xs">
-                  {BUTTON_SHAPES.map((shape) => {
-                    const active = appearance.buttonShape === shape.id;
-                    return (
-                      <button
-                        key={shape.id}
-                        type="button"
-                        title={shape.blurb}
-                        onClick={() => onChange({ buttonShape: shape.id })}
-                        className={`rounded-full py-1.5 font-medium capitalize transition ${
-                          active
-                            ? "bg-emerald-400 text-emerald-950"
-                            : "text-white/60 hover:text-white"
-                        }`}
-                      >
-                        {shape.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-white/45">
-                  Icon weight
-                </p>
-                <div className="mt-2 grid grid-cols-3 gap-1 rounded-full bg-white/6 p-1 text-xs">
-                  {ICON_WEIGHTS.map((weight) => {
-                    const active = appearance.iconWeight === weight.id;
-                    return (
-                      <button
-                        key={weight.id}
-                        type="button"
-                        title={weight.blurb}
-                        onClick={() => onChange({ iconWeight: weight.id })}
-                        className={`rounded-full py-1.5 font-medium transition ${
-                          active
-                            ? "bg-emerald-400 text-emerald-950"
-                            : "text-white/60 hover:text-white"
-                        }`}
-                      >
-                        {weight.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="mt-5 border-t border-white/10 pt-4">
-                <p className="text-sm font-semibold">Typography</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {FONTS.map((f) => (
+                  <Magnet className="h-3 w-3 shrink-0 text-white/45" />
+                  <span className="mr-0.5 shrink-0 text-[10px] text-white/60">
+                    Snap to
+                  </span>
+                  {CORNERS.map((corner) => (
                     <button
-                      key={f.id}
+                      key={corner.id}
                       type="button"
-                      onClick={() => onChange({ fontFamily: f.id })}
-                      style={{ fontFamily: f.stack }}
-                      className={`liquid-btn rounded-full border px-3 py-1.5 text-xs transition ${
-                        appearance.fontFamily === f.id
-                          ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-100"
-                          : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
-                      }`}
+                      title={corner.label}
+                      aria-label={corner.label}
+                      onClick={() => snapToCorner(corner.id)}
+                      className="liquid-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/6 text-white/55 hover:bg-emerald-400/20 hover:text-emerald-100"
                     >
-                      {f.label}
+                      <span
+                        aria-hidden="true"
+                        className={`block h-2.5 w-2.5 rounded-[3px] border border-current ${
+                          corner.id === "top-left"
+                            ? "border-t-2 border-l-2"
+                            : corner.id === "top-right"
+                              ? "border-t-2 border-r-2"
+                              : corner.id === "bottom-left"
+                                ? "border-b-2 border-l-2"
+                                : "border-b-2 border-r-2"
+                        }`}
+                      />
                     </button>
                   ))}
                 </div>
-                <div className="mt-3">
-                  <ColorField
-                    label="Font color"
-                    value={appearance.fontColor}
-                    onChange={(hex) => onChange({ fontColor: hex })}
-                  />
-                </div>
-                <label className="mt-3 block text-xs text-white/65">
-                  Font size · {appearance.fontScale}px
-                  <input
-                    type="range"
-                    min={13}
-                    max={20}
-                    value={appearance.fontScale}
-                    onChange={(event) =>
-                      onChange({ fontScale: Number(event.target.value) })
-                    }
-                    className="mt-2 w-full accent-emerald-400"
-                  />
-                </label>
-              </div>
-
-              <div className="mt-5 border-t border-white/10 pt-4">
-                <p className="text-sm font-semibold">Backdrop</p>
-                <p className="mt-1 text-xs text-white/60">
-                  Room photo, a solid color, a gradient, or your own image.
-                </p>
-
-                <div className="mt-3 grid grid-cols-4 gap-1 rounded-full bg-white/6 p-1 text-xs">
-                  {(["image", "color", "gradient", "custom"] as const).map(
-                    (mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        onClick={() => onChange({ backdrop: mode })}
-                        className={`liquid-btn rounded-full py-1.5 font-medium transition ${
-                          appearance.backdrop === mode
-                            ? "bg-emerald-400 text-emerald-950"
-                            : "text-white/60 hover:text-white"
-                        }`}
-                      >
-                        {mode === "image"
-                          ? "Photo"
-                          : mode === "color"
-                            ? "Color"
-                            : mode === "custom"
-                              ? "Image"
-                              : "Gradient"}
-                      </button>
-                    )
-                  )}
-                </div>
-
-                {isColor ? (
-                  <div className="mt-4 space-y-3">
-                    <div
-                      className="h-12 w-full rounded-xl ring-1 ring-white/15"
-                      style={{
-                        background: `radial-gradient(circle at 50% 18%, rgba(255,255,255,0.075), transparent 62%), ${appearance.bgColor}`,
-                      }}
-                      aria-hidden
-                    />
-                    <div className="flex flex-wrap gap-2">
-                      {SOLID_PRESETS.map((preset) => (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          title={preset.label}
-                          onClick={() => onChange({ bgColor: preset.hex })}
-                          className={`h-7 w-7 rounded-full ring-2 ${
-                            appearance.bgColor.toLowerCase() === preset.hex
-                              ? "ring-emerald-400"
-                              : "ring-white/15"
-                          }`}
-                          style={{ backgroundColor: preset.hex }}
-                        />
-                      ))}
+              ) : null}
+              <div
+                ref={scrollerRef}
+                className="min-h-0 flex-1 overflow-y-auto"
+                data-no-drag="true"
+              >
+                <div ref={contentRef} className="p-2.5 pt-1.5">
+                  <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-1.5">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold">Liquid glass</p>
+                      <p className="text-[10px] leading-tight text-white/50">
+                        Reflective edges &amp; specular sheen
+                      </p>
                     </div>
-                    <ColorField
-                      label="Background color"
-                      value={appearance.bgColor}
-                      onChange={(hex) => onChange({ bgColor: hex })}
+                    <ToggleSwitch
+                      checked={appearance.liquid}
+                      onChange={(liquid) => onChange({ liquid })}
+                      label="Toggle liquid glass"
                     />
                   </div>
-                ) : null}
 
-                {isCustom ? (
-                  <div className="mt-4 space-y-2">
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={onPickImage}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileRef.current?.click()}
-                      disabled={uploading}
-                      className="liquid-btn flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white/85 hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
-                    >
-                      {wallpaperReady ? (
-                        <ImagePlus className="h-4 w-4" />
-                      ) : (
-                        <Upload className="h-4 w-4" />
-                      )}
-                      {uploading
-                        ? "Processing image…"
-                        : wallpaperReady
-                          ? "Replace image"
-                          : "Choose image"}
-                    </button>
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => fileRef.current?.click()}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          fileRef.current?.click();
-                        }
-                      }}
-                      onDragOver={(event) => {
-                        event.preventDefault();
-                        setDragOver(true);
-                      }}
-                      onDragLeave={() => setDragOver(false)}
-                      onDrop={(event) => {
-                        event.preventDefault();
-                        setDragOver(false);
-                        const file = event.dataTransfer.files?.[0];
-                        if (file) void acceptWallpaperFile(file);
-                      }}
-                      className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border border-dashed px-3 py-3 text-center text-[11px] transition ${
-                        dragOver
-                          ? "border-emerald-400/70 bg-emerald-400/10 text-emerald-100"
-                          : "border-white/15 text-white/45 hover:border-white/25 hover:text-white/65"
-                      }`}
-                    >
-                      <Download className="h-4 w-4" />
-                      Drop an image here or paste from the clipboard
-                    </div>
-                    {wallpaperReady ? (
-                      <div className="grid grid-cols-3 gap-1 rounded-full bg-white/6 p-1 text-[11px]">
-                        {WALLPAPER_POSITIONS.map((position) => (
+                  <div className="mt-1.5 space-y-0.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold">Glass</p>
+                      <div className="flex items-center gap-1.5">
+                        {TINTS.map((tint) => (
                           <button
-                            key={position.id}
+                            key={tint.id}
                             type="button"
-                            onClick={() =>
-                              onChange({ wallpaperPosition: position.id })
+                            title={tint.label}
+                            aria-label={tint.label}
+                            aria-pressed={
+                              appearance.tint.toLowerCase() === tint.hex
                             }
-                            className={`rounded-full py-1.5 font-medium transition ${
-                              appearance.wallpaperPosition === position.id
-                                ? "bg-emerald-400 text-emerald-950"
-                                : "text-white/60 hover:text-white"
+                            onClick={() => onChange({ tint: tint.hex })}
+                            className={`h-5 w-5 rounded-full ring-2 ${
+                              appearance.tint.toLowerCase() === tint.hex
+                                ? "ring-emerald-400"
+                                : "ring-white/15"
                             }`}
-                          >
-                            {position.label}
-                          </button>
+                            style={{ backgroundColor: tint.hex }}
+                          />
                         ))}
+                        <label
+                          title="Custom tint"
+                          className="relative h-5 w-5 overflow-hidden rounded-full ring-2 ring-white/15"
+                        >
+                          <span className="sr-only">Custom tint</span>
+                          <input
+                            type="color"
+                            value={appearance.tint}
+                            onChange={(event) =>
+                              onChange({ tint: event.target.value })
+                            }
+                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                          />
+                          <span
+                            className="block h-full w-full"
+                            style={{ backgroundColor: appearance.tint }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    <CompactSlider
+                      label={`Panel see-through · ${Math.round(
+                        appearance.opacity * 100
+                      )}%`}
+                      min={4}
+                      max={85}
+                      value={Math.round(appearance.opacity * 100)}
+                      onChange={(value) =>
+                        onChange({ opacity: value / 100 })
+                      }
+                    />
+                    <CompactSlider
+                      label={`Panel blur · ${appearance.blur}px`}
+                      min={0}
+                      max={48}
+                      value={appearance.blur}
+                      onChange={(value) => onChange({ blur: value })}
+                    />
+                  </div>
+
+                  <section className="mt-1.5 border-t border-white/10 pt-1.5">
+                    <p className="text-xs font-semibold">Style</p>
+                    <div className="mt-1 space-y-1">
+                      <div>
+                        <p className="text-[11px] leading-tight text-white/45">
+                          Motion
+                        </p>
+                        <div className="mt-0.5">
+                          <Segmented
+                            options={MOTION_PRESETS.map((preset) => ({
+                              id: preset.id,
+                              label: preset.label,
+                              title: preset.blurb,
+                            }))}
+                            value={appearance.motion}
+                            onChange={(motion) => onChange({ motion })}
+                          />
+                        </div>
+                        {activeMotion ? (
+                          <p className="mt-0.5 text-[10px] leading-tight text-white/40">
+                            {activeMotion.blurb}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div>
+                        <p
+                          className="text-[11px] leading-tight text-white/45"
+                          title="How far tiles and buttons pop up, scale, and wobble under the pointer."
+                        >
+                          Hover motion
+                        </p>
+                        <div className="mt-0.5 space-y-0">
+                          <CompactSlider
+                            label={`Hover lift · ${appearance.hoverLift}px`}
+                            min={0}
+                            max={12}
+                            step={0.5}
+                            value={appearance.hoverLift}
+                            onChange={(value) => onChange({ hoverLift: value })}
+                          />
+                          <CompactSlider
+                            label={`Hover scale · ${Math.round(
+                              appearance.hoverScale * 100
+                            )}%`}
+                            min={100}
+                            max={108}
+                            step={0.5}
+                            value={Math.round(appearance.hoverScale * 100)}
+                            onChange={(value) =>
+                              onChange({ hoverScale: value / 100 })
+                            }
+                          />
+                          <CompactSlider
+                            label={`Press scale · ${Math.round(
+                              appearance.pressScale * 100
+                            )}%`}
+                            min={85}
+                            max={100}
+                            step={0.5}
+                            value={Math.round(appearance.pressScale * 100)}
+                            onChange={(value) =>
+                              onChange({ pressScale: value / 100 })
+                            }
+                          />
+                          <CompactSlider
+                            label={`Wobble · ${
+                              appearance.hoverWobble === 0
+                                ? "off"
+                                : `${appearance.hoverWobble}°`
+                            }`}
+                            min={0}
+                            max={6}
+                            step={0.5}
+                            value={appearance.hoverWobble}
+                            onChange={(value) =>
+                              onChange({ hoverWobble: value })
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className="w-12 shrink-0 text-[11px] text-white/45">
+                          Shape
+                        </span>
+                        <Segmented
+                          className="flex-1"
+                          options={BUTTON_SHAPES.map((shape) => ({
+                            id: shape.id,
+                            label: shape.label,
+                            title: shape.blurb,
+                          }))}
+                          value={appearance.buttonShape}
+                          onChange={(buttonShape) => onChange({ buttonShape })}
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-12 shrink-0 text-[11px] text-white/45">
+                          Weight
+                        </span>
+                        <Segmented
+                          className="flex-1"
+                          options={ICON_WEIGHTS.map((weight) => ({
+                            id: weight.id,
+                            label: weight.label,
+                            title: weight.blurb,
+                          }))}
+                          value={appearance.iconWeight}
+                          onChange={(iconWeight) => onChange({ iconWeight })}
+                        />
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="mt-1.5 border-t border-white/10 pt-1.5">
+                    <p className="text-xs font-semibold">Typography</p>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {FONTS.map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => onChange({ fontFamily: f.id })}
+                          style={{ fontFamily: f.stack }}
+                          aria-pressed={appearance.fontFamily === f.id}
+                          className={`liquid-btn rounded-full border px-2 py-0.5 text-[11px] leading-tight transition ${
+                            appearance.fontFamily === f.id
+                              ? "border-emerald-400/50 bg-emerald-400/15 text-emerald-100"
+                              : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-1.5 space-y-0.5">
+                      <ColorField
+                        label="Font color"
+                        value={appearance.fontColor}
+                        onChange={(fontColor) => onChange({ fontColor })}
+                      />
+                      <CompactSlider
+                        label={`Font size · ${appearance.fontScale}px`}
+                        min={13}
+                        max={20}
+                        value={appearance.fontScale}
+                        onChange={(value) => onChange({ fontScale: value })}
+                      />
+                    </div>
+                  </section>
+
+                  <section className="mt-1.5 border-t border-white/10 pt-1.5">
+                    <p className="text-xs font-semibold">Backdrop</p>
+                    <div className="mt-1.5">
+                      <Segmented
+                        options={BACKDROP_MODES}
+                        value={appearance.backdrop}
+                        onChange={(backdrop) => onChange({ backdrop })}
+                      />
+                    </div>
+
+                    {isPreset ? (
+                      <div className="mt-2 space-y-1.5">
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {BUILTIN_WALLPAPERS.map((wall) => {
+                            const active = appearance.wallpaperPreset === wall.id;
+                            return (
+                              <button
+                                key={wall.id}
+                                type="button"
+                                title={wall.label}
+                                aria-label={wall.label}
+                                aria-pressed={active}
+                                onClick={() =>
+                                  onChange({
+                                    backdrop: "preset",
+                                    wallpaperPreset: wall.id,
+                                  })
+                                }
+                                className={`relative overflow-hidden rounded-lg ring-2 transition ${
+                                  active
+                                    ? "ring-emerald-400"
+                                    : "ring-white/12 hover:ring-white/30"
+                                }`}
+                              >
+                                <span
+                                  className="block h-8 w-full"
+                                  style={{
+                                    backgroundImage: `url("${wall.url}")`,
+                                    backgroundSize: "cover",
+                                    backgroundPosition: "center",
+                                  }}
+                                />
+                                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent pb-0.5 pt-2 text-center text-[9px] font-medium leading-tight text-white/90">
+                                  {wall.label}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <Segmented
+                          options={WALLPAPER_POSITIONS}
+                          value={appearance.wallpaperPosition}
+                          onChange={(wallpaperPosition) =>
+                            onChange({ wallpaperPosition })
+                          }
+                        />
                       </div>
                     ) : null}
-                    {wallpaperError ? (
-                      <p role="alert" className="text-[11px] text-rose-300">
-                        {wallpaperError}
-                      </p>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => void onRemoveImage()}
-                      disabled={!wallpaperReady || uploading}
-                      className="liquid-btn w-full rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Remove image
-                    </button>
-                    <p className="text-[11px] text-white/45">
-                      Stored on this device in IndexedDB · downscaled to 2048px
-                      WebP.
-                    </p>
-                  </div>
-                ) : null}
 
-                {isGradient ? (
-                  <div className="mt-4 space-y-3">
-                    <div
-                      className="h-12 w-full rounded-xl ring-1 ring-white/15"
-                      style={{
-                        backgroundImage: `linear-gradient(${appearance.gradientAngle}deg, ${appearance.gradientFrom}, ${appearance.gradientTo})`,
-                      }}
-                      aria-hidden
-                    />
-                    <div className="flex flex-wrap gap-2">
-                      {GRADIENT_PRESETS.map((preset) => (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          title={preset.label}
-                          onClick={() =>
-                            onChange({
-                              gradientFrom: preset.from,
-                              gradientTo: preset.to,
-                            })
-                          }
-                          className="h-7 w-7 rounded-full ring-2 ring-white/15"
-                          style={{
-                            backgroundImage: `linear-gradient(135deg, ${preset.from}, ${preset.to})`,
-                          }}
+                    {isColor ? (
+                      <div className="mt-2 space-y-1.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          {SOLID_PRESETS.map((preset) => (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              title={preset.label}
+                              aria-label={preset.label}
+                              aria-pressed={
+                                appearance.bgColor.toLowerCase() === preset.hex
+                              }
+                              onClick={() => onChange({ bgColor: preset.hex })}
+                              className={`h-6 w-6 rounded-full ring-2 ${
+                                appearance.bgColor.toLowerCase() === preset.hex
+                                  ? "ring-emerald-400"
+                                  : "ring-white/15"
+                              }`}
+                              style={{ backgroundColor: preset.hex }}
+                            />
+                          ))}
+                        </div>
+                        <ColorField
+                          label="Background color"
+                          value={appearance.bgColor}
+                          onChange={(bgColor) => onChange({ bgColor })}
                         />
-                      ))}
-                    </div>
-                    <ColorField
-                      label="From"
-                      value={appearance.gradientFrom}
-                      onChange={(hex) => onChange({ gradientFrom: hex })}
-                    />
-                    <ColorField
-                      label="To"
-                      value={appearance.gradientTo}
-                      onChange={(hex) => onChange({ gradientTo: hex })}
-                    />
-                    <label className="block text-xs text-white/65">
-                      Angle · {appearance.gradientAngle}°
-                      <input
-                        type="range"
+                      </div>
+                    ) : null}
+
+                    {isCustom ? (
+                      <div className="mt-2 space-y-1.5">
+                        <input
+                          ref={fileRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={onPickImage}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fileRef.current?.click()}
+                          disabled={uploading}
+                          className="liquid-btn flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] text-white/85 hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
+                        >
+                          {wallpaperReady ? (
+                            <ImagePlus className="h-3.5 w-3.5" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          {uploading
+                            ? "Processing image…"
+                            : wallpaperReady
+                              ? "Replace image"
+                              : "Choose image"}
+                        </button>
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => fileRef.current?.click()}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              fileRef.current?.click();
+                            }
+                          }}
+                          onDragOver={(event) => {
+                            event.preventDefault();
+                            setDragOver(true);
+                          }}
+                          onDragLeave={() => setDragOver(false)}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            setDragOver(false);
+                            const file = event.dataTransfer.files?.[0];
+                            if (file) void acceptWallpaperFile(file);
+                          }}
+                          className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed px-2.5 py-2 text-center text-[11px] transition ${
+                            dragOver
+                              ? "border-emerald-400/70 bg-emerald-400/10 text-emerald-100"
+                              : "border-white/15 text-white/45 hover:border-white/25 hover:text-white/65"
+                          }`}
+                        >
+                          <Download className="h-3.5 w-3.5 shrink-0" />
+                          Drop or paste an image
+                        </div>
+                        {wallpaperReady ? (
+                          <Segmented
+                            options={WALLPAPER_POSITIONS}
+                            value={appearance.wallpaperPosition}
+                            onChange={(wallpaperPosition) =>
+                              onChange({ wallpaperPosition })
+                            }
+                          />
+                        ) : null}
+                        {wallpaperError ? (
+                          <p role="alert" className="text-[11px] text-rose-300">
+                            {wallpaperError}
+                          </p>
+                        ) : null}
+                        <div className="flex items-center justify-between gap-2">
+                          <p
+                            className="min-w-0 truncate text-[10px] text-white/40"
+                            title="Stored on this device in IndexedDB · downscaled to 2048px WebP."
+                          >
+                            IndexedDB · 2048px WebP
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => void onRemoveImage()}
+                            disabled={!wallpaperReady || uploading}
+                            className="liquid-btn shrink-0 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-white/60 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Remove image
+                          </button>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {isGradient ? (
+                      <div className="mt-2 space-y-1.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          {GRADIENT_PRESETS.map((preset) => (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              title={preset.label}
+                              aria-label={preset.label}
+                              onClick={() =>
+                                onChange({
+                                  gradientFrom: preset.from,
+                                  gradientTo: preset.to,
+                                })
+                              }
+                              className="h-6 w-6 rounded-full ring-2 ring-white/15"
+                              style={{
+                                backgroundImage: `linear-gradient(135deg, ${preset.from}, ${preset.to})`,
+                              }}
+                            />
+                          ))}
+                        </div>
+                        <div className="space-y-0.5">
+                          <ColorField
+                            label="From"
+                            value={appearance.gradientFrom}
+                            onChange={(gradientFrom) =>
+                              onChange({ gradientFrom })
+                            }
+                          />
+                          <ColorField
+                            label="To"
+                            value={appearance.gradientTo}
+                            onChange={(gradientTo) => onChange({ gradientTo })}
+                          />
+                          <CompactSlider
+                            label={`Angle · ${appearance.gradientAngle}°`}
+                            min={0}
+                            max={360}
+                            value={appearance.gradientAngle}
+                            onChange={(value) =>
+                              onChange({ gradientAngle: value })
+                            }
+                          />
+                        </div>
+                      </div>
+                    ) : null}
+
+                    <div className="mt-1.5 space-y-0.5 rounded-xl border border-white/10 bg-white/[0.03] p-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p
+                          className="text-[11px] font-medium text-white/80"
+                          title="Add a fine noise texture to any backdrop. Off is a clean solid."
+                        >
+                          Film grain
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChange({ grain: appearance.grain > 0 ? 0 : 0.14 })
+                          }
+                          className="liquid-btn shrink-0 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] leading-tight text-white/70 hover:bg-white/10 hover:text-white"
+                        >
+                          {appearance.grain > 0 ? "Off" : "Grainy"}
+                        </button>
+                      </div>
+                      <CompactSlider
+                        label={`Strength · ${Math.round(
+                          (appearance.grain / 0.9) * 100
+                        )}%`}
                         min={0}
-                        max={360}
-                        value={appearance.gradientAngle}
-                        onChange={(event) =>
-                          onChange({ gradientAngle: Number(event.target.value) })
+                        max={90}
+                        value={Math.round((appearance.grain / 0.9) * 100)}
+                        onChange={(value) =>
+                          onChange({
+                            grain:
+                              Math.round(((value / 100) * 0.9) * 100) / 100,
+                          })
                         }
-                        className="mt-2 w-full accent-emerald-400"
                       />
-                    </label>
-                  </div>
-                ) : null}
+                    </div>
 
-                <label className="mt-3 block text-xs text-white/65">
-                  Backdrop dim
-                  <input
-                    type="range"
-                    min={0}
-                    max={70}
-                    value={Math.round(appearance.deskDim * 100)}
-                    onChange={(event) =>
-                      onChange({ deskDim: Number(event.target.value) / 100 })
-                    }
-                    className="mt-2 w-full accent-emerald-400"
-                  />
-                </label>
-              </div>
+                    <div className="mt-1">
+                      <CompactSlider
+                        label={`Backdrop dim · ${Math.round(
+                          appearance.deskDim * 100
+                        )}%`}
+                        min={0}
+                        max={70}
+                        value={Math.round(appearance.deskDim * 100)}
+                        onChange={(value) =>
+                          onChange({ deskDim: value / 100 })
+                        }
+                      />
+                    </div>
+                  </section>
 
-              <div className="mt-5 border-t border-white/10 pt-4">
-                <p className="text-sm font-semibold">Icons</p>
-                <p className="mt-1 text-xs text-white/60">
-                  Pick a glyph set for workspaces and apps.
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {ICON_SETS.map((set) => {
-                    const active = appearance.iconSet === set.id;
-                    return (
-                      <button
-                        key={set.id}
-                        type="button"
-                        onClick={() => onChange({ iconSet: set.id })}
-                        className={`rounded-2xl border px-3 py-2.5 text-left transition ${
-                          active
-                            ? "border-emerald-400/50 bg-emerald-400/15"
-                            : "border-white/10 bg-white/5 hover:bg-white/8"
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <DashIcon
-                            name="app:home"
-                            iconSet={set.id}
-                            className="h-3.5 w-3.5"
-                          />
-                          <DashIcon
-                            name="app:tasks"
-                            iconSet={set.id}
-                            className="h-3.5 w-3.5"
-                          />
-                          <DashIcon
-                            name="panel:system"
-                            iconSet={set.id}
-                            className="h-3.5 w-3.5"
-                          />
-                        </span>
-                        <span className="mt-1.5 block text-xs font-semibold">
-                          {set.label}
-                        </span>
-                        <span className="mt-0.5 block text-[11px] text-white/55">
-                          {set.blurb}
-                        </span>
-                      </button>
-                    );
-                  })}
+                  <section className="mt-1.5 border-t border-white/10 pt-1.5">
+                    <p className="text-xs font-semibold">Icons</p>
+                    <div className="mt-1 grid grid-cols-2 gap-1.5">
+                      {ICON_SETS.map((set) => {
+                        const active = appearance.iconSet === set.id;
+                        return (
+                          <button
+                            key={set.id}
+                            type="button"
+                            title={set.blurb}
+                            aria-pressed={active}
+                            onClick={() => onChange({ iconSet: set.id })}
+                            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1 text-left transition ${
+                              active
+                                ? "border-emerald-400/50 bg-emerald-400/15"
+                                : "border-white/10 bg-white/5 hover:bg-white/8"
+                            }`}
+                          >
+                            <DashIcon
+                              name="app:home"
+                              iconSet={set.id}
+                              className="h-3.5 w-3.5 shrink-0"
+                            />
+                            <DashIcon
+                              name="app:tasks"
+                              iconSet={set.id}
+                              className="h-3.5 w-3.5 shrink-0"
+                            />
+                            <DashIcon
+                              name="panel:system"
+                              iconSet={set.id}
+                              className="h-3.5 w-3.5 shrink-0"
+                            />
+                            <span className="ml-0.5 truncate text-[11px] font-semibold">
+                              {set.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <section className="mt-1.5 border-t border-white/10 pt-1.5">
+                    <p className="text-xs font-semibold">Layout</p>
+                    <div className="mt-1 space-y-1">
+                      <ToggleRow
+                        label="Floating sidebar"
+                        hint="Detached glass rail (or drag it anywhere when on)"
+                        checked={appearance.floatingSidebar}
+                        onChange={(floatingSidebar) =>
+                          onChange({ floatingSidebar })
+                        }
+                      />
+                      <ToggleRow
+                        label="Pinned icon rail"
+                        hint="Left menu shrinks to icons and peeks open on hover"
+                        checked={appearance.pinnedRail}
+                        onChange={(pinnedRail) => onChange({ pinnedRail })}
+                      />
+                    </div>
+                  </section>
                 </div>
-              </div>
-
-              <div className="mt-5 border-t border-white/10 pt-4">
-                <p className="text-sm font-semibold">Layout</p>
-                <p className="mt-1 text-xs text-white/60">
-                  Detach the sidebar so it floats as a glass rail (desktop).
-                </p>
-                <div className="mt-3 space-y-3">
-                  <ToggleRow
-                    label="Floating sidebar"
-                    hint="Detached glass rail (or drag it anywhere when on)"
-                    checked={appearance.floatingSidebar}
-                    onChange={(value) => onChange({ floatingSidebar: value })}
-                  />
-                  <ToggleRow
-                    label="Pinned icon rail"
-                    hint="Left menu shrinks to icons and peeks open on hover"
-                    checked={appearance.pinnedRail}
-                    onChange={(value) => onChange({ pinnedRail: value })}
-                  />
-                </div>
-              </div>
               </div>
               <div
                 role="separator"

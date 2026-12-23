@@ -14,6 +14,7 @@ import { MediaWindow } from "@/components/floating/media-window";
 import { AddressBar } from "@/components/browser/address-bar";
 import { NewsTicker } from "@/components/apps/news-ticker";
 import { LiquidFX } from "@/components/dashboard/liquid-fx";
+import { AnnotationLayer } from "@/components/dashboard/annotation-layer";
 import { SystemCountsBridge, SystemHome } from "@/components/system/system-home";
 import { useAppearance } from "@/hooks/use-appearance";
 import { useWorkspacePreferences } from "@/hooks/use-workspace-preferences";
@@ -31,7 +32,16 @@ import {
   dashSystemIcon,
   type DashIconName,
 } from "@/components/dashboard/dash-icon";
-import { GripHorizontal, PanelLeftClose, Pin, PinOff, Plus } from "lucide-react";
+import {
+  GripHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pin,
+  PinOff,
+  Plug,
+  Plus,
+  Unplug,
+} from "lucide-react";
 import { useFloatingGeometry } from "@/hooks/use-floating-geometry";
 import { SYSTEM_MONITORS } from "@/lib/system-monitors";
 import { BOARD_CONFIG } from "@/lib/boards";
@@ -107,13 +117,16 @@ export function ControlPanel() {
   const pinRail = appearance.pinnedRail;
   const floatSidebar = appearance.floatingSidebar;
   const [railPeek, setRailPeek] = useState(false);
-  const railIconOnly = pinRail ? !railPeek : sidebarCollapsed;
+  /** Pinned-rail explicit expand: overrides hover peek until compressed again. */
+  const [railPinnedOpen, setRailPinnedOpen] = useState(false);
+  const railIconOnly = pinRail ? !(railPeek || railPinnedOpen) : sidebarCollapsed;
 
   const {
     geo: sidebarGeo,
     rootRef: sidebarFloatRef,
     beginMove: beginSidebarMove,
-    setGeometry: setSidebarGeometry,
+    beginResize: beginSidebarResize,
+    resetGeometry: resetSidebarGeometry,
     interacting: sidebarInteracting,
   } = useFloatingGeometry<HTMLElement>({
     storageKey: "hud-floating-sidebar-geo-v1",
@@ -121,11 +134,11 @@ export function ControlPanel() {
     defaultHeight:
       typeof window === "undefined"
         ? 720
-        : Math.min(760, Math.max(420, window.innerHeight - 96)),
+        : Math.max(480, window.innerHeight - 32),
     minWidth: 76,
     minHeight: 320,
     defaultX: 24,
-    defaultY: 48,
+    defaultY: 16,
   });
 
   const today = new Intl.DateTimeFormat("en-US", {
@@ -197,14 +210,20 @@ export function ControlPanel() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      if (event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPaletteOpen((value) => !value);
+      } else if (event.shiftKey && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        setRailPeek(false);
+        setRailPinnedOpen(false);
+        updateAppearance({ pinnedRail: !appearance.pinnedRail });
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [appearance.pinnedRail, updateAppearance]);
 
   function openPanel(next: PanelId) {
     updateWorkspace({ panel: next });
@@ -292,7 +311,7 @@ export function ControlPanel() {
 
   function onSidebarResizePointerDown(event: React.PointerEvent) {
     event.preventDefault();
-    const startWidth = floatSidebar ? sidebarGeo.width : appearance.sidebarWidth;
+    const startWidth = appearance.sidebarWidth;
     sidebarResizeStart.current = { x: event.clientX, w: startWidth };
     setSidebarDragWidth(startWidth);
     const clampWidth = (clientX: number) => {
@@ -302,16 +321,13 @@ export function ControlPanel() {
     };
     const onMove = (moveEvent: PointerEvent) => {
       if (!sidebarResizeStart.current) return;
-      const next = clampWidth(moveEvent.clientX);
-      setSidebarDragWidth(next);
-      if (floatSidebar) setSidebarGeometry({ width: Math.max(190, next) });
+      setSidebarDragWidth(clampWidth(moveEvent.clientX));
     };
     const onUp = (upEvent: PointerEvent) => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       if (sidebarResizeStart.current) {
         const next = Math.max(190, Math.round(clampWidth(upEvent.clientX)));
-        if (floatSidebar) setSidebarGeometry({ width: next });
         updateAppearance({ sidebarWidth: next });
       }
       sidebarResizeStart.current = null;
@@ -321,12 +337,12 @@ export function ControlPanel() {
     window.addEventListener("pointerup", onUp);
   }
   const shellBase =
-    "min-h-[min(840px,calc(100vh-32px))] w-full max-w-[1440px]";
+    "h-[calc(100vh-32px)] min-h-[540px] w-full max-w-[1440px]";
   const shellClass = floatSidebar
     ? `flex ${shellBase} gap-3 sm:gap-4`
     : `glass-panel flex ${shellBase} overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]`;
   const outerClass =
-    "relative flex min-h-screen w-full items-center justify-center px-3 py-4 sm:px-8";
+    "relative flex min-h-screen w-full items-center justify-center overflow-x-hidden px-3 py-4 sm:px-8";
   const floatSidebarReserve = (() => {
     if (!floatSidebar || typeof window === "undefined") return 0;
     const railLeft = sidebarGeo.x;
@@ -409,12 +425,13 @@ export function ControlPanel() {
     >
       <LiquidFX />
       <SystemCountsBridge />
+      <AnnotationLayer />
       <div className="desk-wallpaper pointer-events-none fixed inset-0 -z-10" />
 
       <div className={shellClass}>
         <aside
           ref={floatSidebar ? sidebarFloatRef : undefined}
-          className={`hidden shrink-0 flex-col py-6 lg:flex ${
+          className={`hidden shrink-0 flex-col py-4 lg:flex ${
             floatSidebar
               ? "glass-panel fixed z-30 overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.52)]"
               : `relative ${
@@ -478,7 +495,7 @@ export function ControlPanel() {
             <div
               role="separator"
               aria-label="Drag to move sidebar"
-              title="Drag to move the floating sidebar"
+              title="Drag to move the floating sidebar · double-click to attach & reset"
               onPointerDown={(event) => {
                 sidebarMoveRef.current = true;
                 beginSidebarMove(event);
@@ -490,7 +507,13 @@ export function ControlPanel() {
                 window.addEventListener("pointerup", clear);
                 window.addEventListener("pointercancel", clear);
               }}
-              className={`mb-3 flex cursor-grab touch-none select-none items-center justify-center ${railIconOnly ? "py-1" : "gap-2 px-2 py-1"} rounded-xl bg-white/[0.04] active:cursor-grabbing`}
+              onDoubleClick={() => {
+                updateAppearance({ floatingSidebar: false });
+                resetSidebarGeometry();
+              }}
+              className={`mb-3 flex cursor-grab touch-none select-none items-center justify-center rounded-xl bg-white/[0.04] active:cursor-grabbing ${
+                railIconOnly ? "py-1" : "gap-2 px-2 py-1"
+              }`}
             >
               <GripHorizontal className="h-4 w-4 shrink-0 text-white/30" />
               {!railIconOnly ? (
@@ -500,65 +523,123 @@ export function ControlPanel() {
               ) : null}
             </div>
           ) : null}
-          <div
-            className={`flex items-center ${
-              railIconOnly ? "flex-col gap-3" : "gap-3 px-2"
-            }`}
-          >
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-400 text-xs font-bold tracking-tight text-emerald-950 shadow-[0_8px_24px_rgba(52,211,153,0.24)]">
-              {APP_MARK}
-            </span>
-            <div className={railIconOnly ? "hidden" : ""}>
-              <p className="font-semibold">{APP_NAME}</p>
-              <p className="text-xs text-white/45">{APP_TAGLINE}</p>
-            </div>
-            <div className={`flex items-center gap-1 ${railIconOnly ? "" : "ml-auto"}`}>
-              <button
-                type="button"
-                title={pinRail ? "Unpin icon rail" : "Pin icon-only rail"}
-                aria-label={pinRail ? "Unpin icon rail" : "Pin icon-only rail"}
-                aria-pressed={pinRail}
-                onClick={(event) => {
-                  updateAppearance({ pinnedRail: !pinRail });
-                  setRailPeek(false);
-                  if (pinRail) event.currentTarget.blur();
-                }}
-                className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
-                  pinRail
-                    ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30"
-                    : "text-white/45 hover:bg-white/8 hover:text-white"
-                }`}
-              >
-                {pinRail ? (
-                  <Pin className="h-4 w-4 fill-current" />
-                ) : (
-                  <PinOff className="h-4 w-4" />
-                )}
-              </button>
-              {!pinRail ? (
+          {railIconOnly ? (
+            <div className="flex flex-col items-center gap-2">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-400 text-xs font-bold tracking-tight text-emerald-950 shadow-[0_8px_24px_rgba(52,211,153,0.24)]">
+                {APP_MARK}
+              </span>
+              <div className="flex flex-col items-center gap-1">
                 <button
                   type="button"
-                  title={railIconOnly ? "Expand sidebar" : "Collapse sidebar to icons"}
-                  aria-label={
-                    railIconOnly ? "Expand sidebar" : "Collapse sidebar to icons"
-                  }
-                  aria-expanded={!railIconOnly}
-                  onClick={() =>
-                    updateWorkspace({ sidebarCollapsed: !sidebarCollapsed })
-                  }
-                  className="flex h-8 w-8 items-center justify-center rounded-xl text-white/45 transition hover:bg-white/8 hover:text-white"
+                  title="Expand sidebar"
+                  aria-label="Expand sidebar"
+                  aria-expanded={false}
+                  onClick={() => {
+                    if (pinRail) {
+                      setRailPinnedOpen((value) => !value);
+                    } else {
+                      updateWorkspace({ sidebarCollapsed: false });
+                    }
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/30 transition hover:bg-emerald-400/25"
                 >
-                  {railIconOnly ? (
-                    <DashIcon name="ui:expand" className="h-4 w-4" />
+                  <PanelLeftOpen className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  title={floatSidebar ? "Attach sidebar" : "Detach sidebar"}
+                  aria-label={floatSidebar ? "Attach sidebar" : "Detach sidebar"}
+                  aria-pressed={floatSidebar}
+                  onClick={() => updateAppearance({ floatingSidebar: !floatSidebar })}
+                  className={`flex h-7 w-7 items-center justify-center rounded-xl transition ${
+                    floatSidebar
+                      ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30 hover:bg-emerald-400/25"
+                      : "text-white/45 hover:bg-white/8 hover:text-white"
+                  }`}
+                >
+                  {floatSidebar ? (
+                    <Plug className="h-3.5 w-3.5" />
                   ) : (
-                    <DashIcon name="ui:collapse" className="h-4 w-4" />
+                    <Unplug className="h-3.5 w-3.5" />
                   )}
                 </button>
-              ) : null}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="px-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-400 text-xs font-bold tracking-tight text-emerald-950 shadow-[0_8px_24px_rgba(52,211,153,0.24)]">
+                  {APP_MARK}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold leading-5">{APP_NAME}</p>
+                  <p className="truncate text-xs leading-4 text-white/45">{APP_TAGLINE}</p>
+                </div>
+              </div>
+              <div className="mt-2 flex items-center justify-end gap-0.5">
+                <button
+                  type="button"
+                  title={floatSidebar ? "Attach sidebar to the center panel" : "Detach sidebar (drag, resize & place)"}
+                  aria-label={floatSidebar ? "Attach sidebar" : "Detach sidebar"}
+                  aria-pressed={floatSidebar}
+                  onClick={() => updateAppearance({ floatingSidebar: !floatSidebar })}
+                  className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                    floatSidebar
+                      ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30 hover:bg-emerald-400/25"
+                      : "text-white/45 hover:bg-white/8 hover:text-white"
+                  }`}
+                >
+                  {floatSidebar ? (
+                    <Plug className="h-4 w-4" />
+                  ) : (
+                    <Unplug className="h-4 w-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  title={pinRail ? "Unpin icon rail" : "Pin icon-only rail"}
+                  aria-label={pinRail ? "Unpin icon rail" : "Pin icon-only rail"}
+                  aria-pressed={pinRail}
+                  onClick={(event) => {
+                    updateAppearance({ pinnedRail: !pinRail });
+                    setRailPeek(false);
+                    setRailPinnedOpen(false);
+                    if (pinRail) event.currentTarget.blur();
+                  }}
+                  className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                    pinRail
+                      ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30"
+                      : "text-white/45 hover:bg-white/8 hover:text-white"
+                  }`}
+                >
+                  {pinRail ? (
+                    <Pin className="h-4 w-4 fill-current" />
+                  ) : (
+                    <PinOff className="h-4 w-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  title="Collapse sidebar to icons"
+                  aria-label="Collapse sidebar to icons"
+                  aria-expanded
+                  onClick={() => {
+                    if (pinRail) {
+                      setRailPinnedOpen(false);
+                      setRailPeek(false);
+                    } else {
+                      updateWorkspace({ sidebarCollapsed: true });
+                    }
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-xl text-white/45 transition hover:bg-white/8 hover:text-white"
+                >
+                  <PanelLeftClose className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
 
-          <nav className="mt-8" aria-label="Workspaces">
+          <nav className="mt-4" aria-label="Workspaces">
             <p
               className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
                 railIconOnly ? "sr-only" : ""
@@ -566,7 +647,7 @@ export function ControlPanel() {
             >
               Workspaces
             </p>
-            <div className="mt-2 space-y-1">
+            <div className="mt-1.5 space-y-0.5">
               {WORKSPACES.map((workspace) => (
                 <button
                   key={workspace.id}
@@ -574,7 +655,7 @@ export function ControlPanel() {
                   title={workspace.label}
                   onClick={() => openPanel(workspace.id)}
                   aria-current={panel === workspace.id ? "page" : undefined}
-                  className={`liquid-btn flex w-full items-center rounded-xl py-2.5 text-sm transition ${
+                  className={`liquid-btn flex w-full items-center rounded-xl py-2 text-sm transition ${
                     railIconOnly ? "justify-center px-0" : "gap-3 px-3"
                   } ${
                     panel === workspace.id
@@ -592,7 +673,7 @@ export function ControlPanel() {
           </nav>
 
           <nav
-            className="mt-7 min-h-0 flex-1 overflow-y-auto"
+            className="mt-3 min-h-0 flex-1 overflow-y-auto"
             aria-label={panelTitle(panel)}
           >
             <p
@@ -602,7 +683,7 @@ export function ControlPanel() {
             >
               {panelTitle(panel)}
             </p>
-            <div className="mt-2 space-y-1">
+            <div className="mt-1.5 space-y-0.5">
               {sidebarItems.map((item) => {
                 const iconName = sidebarIcon(panel, item.id);
                 const active = isSidebarActive(item.id);
@@ -627,7 +708,7 @@ export function ControlPanel() {
                     aria-label={title}
                     aria-current={active ? "page" : undefined}
                     aria-pressed={isBoardTile && item.id !== "home" ? pinned : undefined}
-                    className={`liquid-btn relative flex w-full items-center rounded-xl py-2.5 text-left text-sm transition ${
+                    className={`liquid-btn relative flex w-full items-center rounded-xl py-2 text-left text-sm transition ${
                       railIconOnly ? "justify-center px-0" : "gap-3 px-3"
                     } ${
                       active
@@ -691,7 +772,7 @@ export function ControlPanel() {
             <div
               data-closed-dock="true"
               data-dock-in-flight={closedDockInFlight ? "true" : undefined}
-              className={`mt-5 rounded-2xl border-t border-white/8 pt-4 transition ${
+              className={`mt-3 rounded-2xl border-t border-white/8 pt-3 transition ${
                 closedDockHover
                   ? "bg-emerald-400/10 px-2 ring-2 ring-emerald-400/45"
                   : closedDockPulse
@@ -723,16 +804,16 @@ export function ControlPanel() {
                     type="button"
                     onClick={restoreAllClosedTiles}
                     title="Restore every closed tile to the board"
-                    className="liquid-btn rounded-full px-2 py-0.5 text-[11px] font-medium text-emerald-300/80 transition hover:bg-emerald-400/10 hover:text-emerald-200"
+                    className="liquid-btn rounded-full px-2 py-0.5 text-[11px] font-medium leading-tight text-emerald-300/80 transition hover:bg-emerald-400/10 hover:text-emerald-200"
                   >
                     Restore all
                   </button>
                 ) : null}
               </div>
-              <div className="mt-2 space-y-1">
+              <div className="mt-1 grid grid-cols-2 gap-1">
                 {closedTiles.length === 0 ? (
                   <p
-                    className={`px-3 py-2 text-xs text-white/35 ${
+                    className={`col-span-2 px-3 py-2 text-xs text-white/35 ${
                       railIconOnly ? "hidden" : ""
                     }`}
                   >
@@ -750,13 +831,13 @@ export function ControlPanel() {
                         event.dataTransfer.effectAllowed = "move";
                       }}
                       onClick={() => restoreClosedTile(tile.id)}
-                      className={`liquid-btn flex w-full items-center rounded-xl py-2 text-left text-sm text-white/50 transition hover:bg-white/6 hover:text-white ${
-                        railIconOnly ? "justify-center px-0" : "gap-3 px-3"
+                      className={`liquid-btn flex w-full items-center rounded-lg py-1.5 text-left text-xs text-white/55 transition hover:bg-white/6 hover:text-white ${
+                        railIconOnly ? "justify-center px-0" : "gap-1.5 px-2"
                       }`}
                     >
                       <DashIcon
                         name={sidebarIcon(panel, tile.id)}
-                        className="h-4 w-4"
+                        className="h-3.5 w-3.5 shrink-0"
                       />
                       <span
                         className={
@@ -766,7 +847,7 @@ export function ControlPanel() {
                         {tile.label}
                       </span>
                       {!railIconOnly ? (
-                        <span className="text-xs text-emerald-300/70">+</span>
+                        <span className="text-[11px] leading-none text-emerald-300/70">+</span>
                       ) : null}
                     </button>
                   ))
@@ -776,7 +857,7 @@ export function ControlPanel() {
           </nav>
 
           <div
-            className={`mt-6 flex items-center border-t border-white/8 pt-5 ${
+            className={`mt-3 flex items-center border-t border-white/8 pt-4 ${
               railIconOnly ? "justify-center" : "gap-3 px-2"
             }`}
           >
@@ -791,7 +872,7 @@ export function ControlPanel() {
             </div>
           </div>
 
-          {!railIconOnly ? (
+          {!floatSidebar && !railIconOnly ? (
             <span
               role="separator"
               aria-orientation="vertical"
@@ -806,7 +887,7 @@ export function ControlPanel() {
               aria-label="Resize floating sidebar"
               title="Drag to resize"
               className="absolute bottom-0 right-0 z-10 h-6 w-6 cursor-nwse-resize touch-none"
-              onPointerDown={onSidebarResizePointerDown}
+              onPointerDown={beginSidebarResize}
             >
               <span className="absolute bottom-2 right-1.5 h-2.5 w-2.5 rounded-br-md border-b-2 border-r-2 border-white/30" />
             </div>
