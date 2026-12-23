@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#020c1b"/>
+      <stop offset="0.5" stop-color="#06304e"/>
+      <stop offset="1" stop-color="#0e7490"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#e0f2fe"/>
+      <stop offset="0.35" stop-color="#7dd3fc" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wave1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e7490"/>
+      <stop offset="1" stop-color="#06283d"/>
+    </linearGradient>
+    <linearGradient id="wave2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#075985"/>
+      <stop offset="1" stop-color="#031b2e"/>
+    </linearGradient>
+    <linearGradient id="wave3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#042f49"/>
+      <stop offset="1" stop-color="#010c17"/>
+    </linearGradient>
+    <filter id="soft">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <filter id="line">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1420" cy="270" r="240" fill="url(#moon)" filter="url(#soft)"/>
+  <circle cx="1420" cy="270" r="78" fill="#f0f9ff" opacity="0.9" filter="url(#soft)"/>
+  <path d="M0 570 C360 520 720 610 1080 585 C1440 560 1680 500 1920 540 L1920 1080 L0 1080 Z" fill="url(#wave1)"/>
+  <path d="M0 660 C330 620 620 690 1000 670 C1400 648 1660 600 1920 650 L1920 1080 L0 1080 Z" fill="url(#wave2)" opacity="0.96"/>
+  <path d="M360 620 C640 560 920 580 1220 630 C960 605 660 600 360 620 Z" fill="#bae6fd" opacity="0.24" filter="url(#line)"/>
+  <path d="M0 790 C420 740 760 840 1160 810 C1520 782 1740 740 1920 780 L1920 1080 L0 1080 Z" fill="url(#wave3)"/>
+  <path d="M600 770 C920 720 1250 735 1570 795 C1240 755 940 750 600 770 Z" fill="#7dd3fc" opacity="0.16" filter="url(#line)"/>
+</svg>

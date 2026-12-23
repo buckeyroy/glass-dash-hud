@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#160b28"/>
+      <stop offset="0.46" stop-color="#4c1d40"/>
+      <stop offset="0.78" stop-color="#c2410c"/>
+      <stop offset="1" stop-color="#f97316"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="0.45" stop-color="#fb923c" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#ea580c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dune1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b1733"/>
+      <stop offset="1" stop-color="#1c0b1f"/>
+    </linearGradient>
+    <linearGradient id="dune2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#261126"/>
+      <stop offset="1" stop-color="#0c0614"/>
+    </linearGradient>
+    <linearGradient id="dune3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#150b1d"/>
+      <stop offset="1" stop-color="#05030a"/>
+    </linearGradient>
+    <filter id="soft">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <circle cx="1320" cy="560" r="270" fill="url(#sun)" filter="url(#soft)"/>
+  <circle cx="1320" cy="560" r="105" fill="#fde68a" opacity="0.86" filter="url(#soft)"/>
+  <path d="M0 690 C330 610 560 650 880 720 C1210 790 1530 640 1920 700 L1920 1080 L0 1080 Z" fill="url(#dune1)"/>
+  <path d="M0 820 C300 720 620 760 940 850 C1280 945 1590 780 1920 840 L1920 1080 L0 1080 Z" fill="url(#dune2)"/>
+  <path d="M0 920 C420 860 720 930 1080 980 C1440 1030 1680 930 1920 960 L1920 1080 L0 1080 Z" fill="url(#dune3)"/>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#020617"/>
+      <stop offset="0.55" stop-color="#071a2e"/>
+      <stop offset="1" stop-color="#0b1428"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#34d399" stop-opacity="0.68"/>
+      <stop offset="0.5" stop-color="#22d3ee" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0.55"/>
+      <stop offset="0.6" stop-color="#8b5cf6" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur">
+      <feGaussianBlur stdDeviation="46"/>
+    </filter>
+    <filter id="soft">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <g opacity="0.7">
+    <circle cx="220" cy="150" r="2" fill="#e0f2fe"/>
+    <circle cx="430" cy="240" r="1.5" fill="#e0f2fe"/>
+    <circle cx="610" cy="120" r="2" fill="#e0f2fe"/>
+    <circle cx="820" cy="190" r="1.4" fill="#e0f2fe"/>
+    <circle cx="1040" cy="90" r="2" fill="#e0f2fe"/>
+    <circle cx="1280" cy="170" r="1.6" fill="#e0f2fe"/>
+    <circle cx="1490" cy="110" r="2" fill="#e0f2fe"/>
+    <circle cx="1710" cy="220" r="1.5" fill="#e0f2fe"/>
+    <circle cx="260" cy="420" r="1.2" fill="#e0f2fe"/>
+    <circle cx="1640" cy="390" r="1.4" fill="#e0f2fe"/>
+  </g>
+  <path d="M-80 640 C260 310 560 260 900 510 C1180 720 1430 510 2010 360 L2010 200 C1560 380 1290 400 980 260 C620 90 260 260 -80 500 Z" fill="url(#glow1)" filter="url(#blur)"/>
+  <path d="M-120 760 C320 470 720 420 1120 660 C1420 840 1650 660 2000 520 L2000 1080 L-120 1080 Z" fill="url(#glow2)" opacity="0.8" filter="url(#blur)"/>
+  <path d="M180 560 C480 360 790 370 1060 560 C820 500 520 490 180 560 Z" fill="#a7f3d0" opacity="0.25" filter="url(#soft)"/>
+  <path d="M960 710 C1290 530 1590 500 1920 600 L1920 760 C1660 640 1330 650 960 710 Z" fill="#c4b5fd" opacity="0.22" filter="url(#soft)"/>
+</svg>

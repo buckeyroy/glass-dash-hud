@@ -2,7 +2,7 @@
 
 A glassmorphic React control surface with **Apps**, **AI tools**, and **System** workspaces. One full-height sidebar handles all workspace and app navigation; its toggle collapses labels into a compact icon rail, and it can float as a detached glass rail or be resized by dragging its edge. Each home shows primary widgets and keeps secondary tools in a quiet launcher strip.
 
-The desk wallpaper shows through the glass — a room photo, a color gradient, or your own uploaded image. Open the appearance drawer from the top bar to tune panel tint, transparency, blur, backdrop dim, liquid glass, motion presets, button shape, icon weight, icon set, typography, and layout. Choices are saved in the browser.
+The desk backdrop shows through the glass — a room photo, a solid color, a gradient, five built-in vector scenes (Aurora, Dunes, Ocean, Alpine, Ember), or your own uploaded image. A film-grain texture can be layered over any backdrop, from clean solid to grainy, in the style of browser launch-page customizers. Open the appearance drawer from the top bar to tune panel tint, transparency, blur, backdrop dim, liquid glass, motion presets, button shape, icon weight, icon set, typography, and layout. Choices are saved in the browser.
 
 Widget headers use neutral blue glass with restrained green and cyan accents. Cards cast a deeper shadow so each widget reads as a distinct surface without adding another navigation layer.
 

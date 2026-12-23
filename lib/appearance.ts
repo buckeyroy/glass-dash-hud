@@ -1,6 +1,6 @@
 import { readStoredValue, removeStoredValue, writeStoredValue } from "@/lib/storage";
 
-export type Backdrop = "image" | "color" | "gradient" | "custom";
+export type Backdrop = "image" | "color" | "gradient" | "custom" | "preset";
 export type WallpaperPosition = "center" | "top" | "bottom";
 export type MotionPreset = "off" | "subtle" | "fluid" | "cinematic";
 export type IconSetId = "line" | "duotone" | "filled" | "glyph";
@@ -17,7 +17,11 @@ export type Appearance = {
   gradientTo: string;
   gradientAngle: number;
   bgColor: string;
+  /** Id of the selected built-in wallpaper (see `BUILTIN_WALLPAPERS`). */
+  wallpaperPreset: string;
   wallpaperPosition: WallpaperPosition;
+  /** Film-grain overlay strength, 0 = solid paint. */
+  grain: number;
   liquid: boolean;
   motion: MotionPreset;
   iconSet: IconSetId;
@@ -113,7 +117,9 @@ export const DEFAULT_APPEARANCE: Appearance = {
   gradientTo: "#7c3aed",
   gradientAngle: 135,
   bgColor: "#07111f",
+  wallpaperPreset: "aurora",
   wallpaperPosition: "center",
+  grain: 0,
   liquid: true,
   motion: "fluid",
   iconSet: "line",
@@ -154,7 +160,24 @@ export const SOLID_PRESETS = [
   { id: "forest", label: "Forest", hex: "#10231c" },
   { id: "plum", label: "Plum", hex: "#1c1326" },
   { id: "charcoal", label: "Charcoal", hex: "#16181d" },
+  { id: "warm", label: "Warm ink", hex: "#1b1714" },
+  { id: "ivory", label: "Ivory", hex: "#e9e4d8" },
 ] as const;
+
+/** Built-in vector wallpapers shipped in /public/wallpapers. */
+export const BUILTIN_WALLPAPERS = [
+  { id: "aurora", label: "Aurora", url: "/wallpapers/aurora.svg" },
+  { id: "dunes", label: "Dunes", url: "/wallpapers/dunes.svg" },
+  { id: "ocean", label: "Ocean", url: "/wallpapers/ocean.svg" },
+  { id: "alpine", label: "Alpine", url: "/wallpapers/alpine.svg" },
+  { id: "ember", label: "Ember", url: "/wallpapers/ember.svg" },
+] as const;
+
+export function wallpaperPresetUrl(id: string): string {
+  const preset =
+    BUILTIN_WALLPAPERS.find((w) => w.id === id) ?? BUILTIN_WALLPAPERS[0];
+  return preset.url;
+}
 
 export const WALLPAPER_POSITIONS: {
   id: WallpaperPosition;
@@ -188,6 +211,14 @@ export const ICON_SETS: {
 ];
 
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const BACKDROP_IDS: readonly Backdrop[] = [
+  "image",
+  "color",
+  "gradient",
+  "custom",
+  "preset",
+];
+const WALLPAPER_IDS: readonly string[] = BUILTIN_WALLPAPERS.map((w) => w.id);
 const MOTION_IDS: readonly MotionPreset[] = ["off", "subtle", "fluid", "cinematic"];
 const ICON_IDS: readonly IconSetId[] = ["line", "duotone", "filled", "glyph"];
 const BUTTON_SHAPE_IDS: readonly ButtonShape[] = ["pill", "rounded", "sharp"];
@@ -229,12 +260,9 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
     opacity: clamp(value.opacity ?? DEFAULT_APPEARANCE.opacity, 0.04, 0.85),
     blur: clamp(value.blur ?? DEFAULT_APPEARANCE.blur, 0, 48),
     deskDim: clamp(value.deskDim ?? DEFAULT_APPEARANCE.deskDim, 0, 0.7),
-    backdrop:
-      value.backdrop === "gradient" ||
-      value.backdrop === "custom" ||
-      value.backdrop === "color"
-        ? value.backdrop
-        : "image",
+    backdrop: includes(BACKDROP_IDS, value.backdrop)
+      ? value.backdrop
+      : "image",
     gradientFrom: safeHex(value.gradientFrom, DEFAULT_APPEARANCE.gradientFrom),
     gradientTo: safeHex(value.gradientTo, DEFAULT_APPEARANCE.gradientTo),
     gradientAngle: clamp(
@@ -243,10 +271,18 @@ export function clampAppearance(value: Partial<Appearance>): Appearance {
       360
     ),
     bgColor: safeHex(value.bgColor, DEFAULT_APPEARANCE.bgColor),
+    wallpaperPreset: includes(WALLPAPER_IDS, value.wallpaperPreset)
+      ? value.wallpaperPreset
+      : DEFAULT_APPEARANCE.wallpaperPreset,
     wallpaperPosition:
       value.wallpaperPosition === "top" || value.wallpaperPosition === "bottom"
         ? value.wallpaperPosition
         : "center",
+    grain: clamp(
+      Math.round(safeNumber(value.grain, DEFAULT_APPEARANCE.grain) * 100) / 100,
+      0,
+      0.9
+    ),
     liquid:
       typeof value.liquid === "boolean"
         ? value.liquid
@@ -329,6 +365,11 @@ export function applyAppearance(appearance: Appearance) {
   root.style.setProperty("--desk-angle", `${appearance.gradientAngle}deg`);
   root.style.setProperty("--desk-color", appearance.bgColor);
   root.style.setProperty("--desk-pos", appearance.wallpaperPosition);
+  root.style.setProperty(
+    "--desk-preset",
+    `url("${wallpaperPresetUrl(appearance.wallpaperPreset)}")`
+  );
+  root.style.setProperty("--desk-grain", String(appearance.grain));
   root.dataset.backdrop = appearance.backdrop;
   root.dataset.liquid = appearance.liquid ? "on" : "off";
   root.dataset.motion = appearance.motion;

@@ -56,6 +56,8 @@
   --desk-from: #0ea5e9;
   --desk-to: #7c3aed;
   --desk-angle: 135deg;
+  --desk-grain: 0;
+  --desk-grain-size: 240px;
   --lg-edge: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.6),
@@ -168,7 +170,17 @@
   text-shadow: 0 0 20px rgba(255, 255, 255, 0.35);
 }
 
-.desk-wallpaper {
+/* The backdrop paints in a dedicated layer so effects (room blur, saturation)
+   never touch the grain overlay, which stays crisp on top. */
+.desk-wallpaper::before,
+.desk-wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.desk-wallpaper::before {
   background:
     linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
     url("/desktop-room.jpg") center / cover no-repeat;
@@ -176,26 +188,46 @@
   transform: scale(1.08);
 }
 
-:root[data-backdrop="color"] .desk-wallpaper {
+/* Procedural film grain: SVG feTurbulence stays resolution-independent and
+   costs nothing on disk. Strength tiles from the Appearance drawer. */
+.desk-wallpaper::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: var(--desk-grain-size, 240px) var(--desk-grain-size, 240px);
+  background-repeat: repeat;
+  opacity: var(--desk-grain, 0);
+  mix-blend-mode: overlay;
+}
+
+/* Grain reads best as a soft-light film over flat paint. */
+:root[data-backdrop="color"] .desk-wallpaper::after,
+:root[data-backdrop="gradient"] .desk-wallpaper::after {
+  mix-blend-mode: soft-light;
+  opacity: calc(var(--desk-grain, 0) * 1.35);
+}
+
+:root[data-backdrop="color"] .desk-wallpaper::before {
   background:
-    radial-gradient(
-      circle at 50% 18%,
-      rgba(255, 255, 255, 0.075),
-      transparent 62%
-    ),
     linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
     var(--desk-color, #07111f);
   filter: saturate(1.05);
 }
 
-:root[data-backdrop="gradient"] .desk-wallpaper {
+:root[data-backdrop="gradient"] .desk-wallpaper::before {
   background:
     linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
     linear-gradient(var(--desk-angle), var(--desk-from), var(--desk-to));
   filter: saturate(1.05);
 }
 
-:root[data-backdrop="custom"] .desk-wallpaper {
+:root[data-backdrop="preset"] .desk-wallpaper::before {
+  background:
+    linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
+    var(--desk-preset, url("/wallpapers/aurora.svg"))
+      var(--desk-pos, center) / cover no-repeat;
+  filter: saturate(1.04);
+}
+
+:root[data-backdrop="custom"] .desk-wallpaper::before {
   background:
     linear-gradient(rgb(0 0 0 / var(--desk-dim)), rgb(0 0 0 / var(--desk-dim))),
     var(--desk-custom, url("/desktop-room.jpg"))
@@ -553,7 +585,30 @@
 }
 
 .expand-card[data-state="idle"] .expand-card-body {
-  max-height: 250px;
+  max-height: none;
+}
+
+/* Snapped (standard) tiles all share one fixed footprint so the grid reads as
+   a tidy, uniform board; their body scrolls if the content needs more room.
+   Wide / full tiles opt out and take the extra space they were given. */
+.primary-widget-grid {
+  align-items: stretch;
+}
+
+.primary-widget-grid > [data-grid-size="normal"] .expand-card {
+  aspect-ratio: 1 / 1;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.primary-widget-grid > [data-grid-size="wide"] .expand-card {
+  min-height: var(--tile-height, 300px);
+}
+
+.primary-widget-grid > [data-grid-size="normal"] .expand-card-body,
+.primary-widget-grid > [data-grid-size="wide"] .expand-card-body {
+  overflow: auto;
 }
 
 .expand-card[data-state="idle"]:hover {
