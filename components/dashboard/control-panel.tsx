@@ -78,19 +78,6 @@ function panelTitle(panel: PanelId) {
   }
 }
 
-function panelSummary(panel: PanelId) {
-  switch (panel) {
-    case "apps":
-      return "Apps panel";
-    case "ai":
-      return "AI tools panel";
-    case "system":
-      return "System panel";
-    default:
-      return assertNever(panel);
-  }
-}
-
 function boardIdFor(panel: PanelId) {
   switch (panel) {
     case "apps":
@@ -758,7 +745,14 @@ export function ControlPanel() {
           ) : null}
 
           <nav className="mt-4" aria-label="Workspaces">
-            <div className="space-y-0.5">
+            <p
+              className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
+                railIconOnly ? "sr-only" : ""
+              }`}
+            >
+              Workspaces
+            </p>
+            <div className="mt-1.5 space-y-0.5">
               {WORKSPACES.map((workspace) => (
                 <button
                   key={workspace.id}
@@ -787,7 +781,14 @@ export function ControlPanel() {
             className="mt-3 min-h-0 flex-1 overflow-y-auto"
             aria-label={panelTitle(panel)}
           >
-            <div className="space-y-0.5">
+            <p
+              className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
+                railIconOnly ? "sr-only" : ""
+              }`}
+            >
+              {panelTitle(panel)}
+            </p>
+            <div className="mt-1.5 space-y-0.5">
               {sidebarItems.map((item) => {
                 const iconName = sidebarIcon(panel, item.id);
                 const active = isSidebarActive(item.id);
@@ -1071,10 +1072,7 @@ export function ControlPanel() {
           <main className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-9">
             <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
               <div className="min-w-0 shrink-0">
-                <p className="text-xs font-medium uppercase tracking-[0.16em] text-white/45">
-                  {panelSummary(panel)}
-                </p>
-                <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+                <h1 className="text-3xl font-semibold tracking-tight">
                   {panelTitle(panel)}
                 </h1>
                 <p className="mt-1 text-sm text-white/55">{today}</p>
