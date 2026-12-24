@@ -123,7 +123,9 @@ export function ControlPanel() {
   /** Pinned-rail explicit expand: overrides hover peek until compressed again. */
   const [railPinnedOpen, setRailPinnedOpen] = useState(false);
   const [showRailSnap, setShowRailSnap] = useState(false);
-  const railIconOnly = pinRail ? !(railPeek || railPinnedOpen) : sidebarCollapsed;
+  const railIconOnly = pinRail ? !(railPeek || railPinnedOpen) : false;
+  /** Collapsing is only available while the rail is in pinned icon mode. */
+  void sidebarCollapsed;
 
   const {
     geo: sidebarGeo,
@@ -336,7 +338,7 @@ export function ControlPanel() {
     height: sidebarGeo.height,
     transition: sidebarInteracting || sidebarDragWidth !== null
       ? "none"
-      : "left 240ms cubic-bezier(0.22, 1, 0.36, 1), top 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+      : "left 240ms cubic-bezier(0.22, 1, 0.36, 1), top 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1)",
   };
 
   function onSidebarResizePointerDown(event: React.PointerEvent) {
@@ -367,15 +369,15 @@ export function ControlPanel() {
     window.addEventListener("pointerup", onUp);
   }
   const shellBase =
-    "h-[calc(100vh-32px)] min-h-[540px] w-full max-w-[1440px]";
+    "h-[calc(100vh-32px)] min-h-[540px] w-full max-w-[1440px] transition-[max-width,height,gap,padding] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]";
   const shellClass = centerMaximized
-    ? "flex h-screen min-h-[540px] w-full max-w-none"
+    ? "flex h-screen min-h-[540px] w-full max-w-none transition-[max-width,height,gap] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
     : floatSidebar
       ? `flex ${shellBase} gap-3 sm:gap-4`
       : `glass-panel flex ${shellBase} overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]`;
   const outerClass = centerMaximized
-    ? "relative flex min-h-screen w-full items-center justify-center overflow-hidden p-0"
-    : "relative flex min-h-screen w-full items-center justify-center overflow-x-hidden px-3 py-4 sm:px-8";
+    ? "relative flex min-h-screen w-full items-center justify-center overflow-hidden p-0 transition-[padding] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+    : "relative flex min-h-screen w-full items-center justify-center overflow-x-hidden px-3 py-4 sm:px-8 transition-[padding,background-color] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]";
   const floatSidebarReserve = (() => {
     if (!floatSidebar || typeof window === "undefined") return 0;
     const railLeft = sidebarGeo.x;
@@ -405,11 +407,16 @@ export function ControlPanel() {
       ? "none"
       : "left 240ms cubic-bezier(0.22, 1, 0.36, 1), top 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1)",
   };
-  const centerPanelClass = centerMaximized
-    ? "glass-panel relative z-10 flex h-screen min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden"
+  const centerPanelMode = centerMaximized
+    ? "max"
     : centerCanFloat
-      ? "glass-panel fixed z-20 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)]"
-      : `flex min-w-0 flex-1 flex-col ${
+      ? "float"
+      : "docked";
+  const centerPanelClass = centerMaximized
+    ? "center-panel glass-panel relative z-10 flex h-screen min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden"
+    : centerCanFloat
+      ? "center-panel glass-panel fixed z-20 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)]"
+      : `center-panel flex min-w-0 flex-1 flex-col ${
           floatSidebar
             ? "glass-panel overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)]"
             : ""
@@ -503,7 +510,7 @@ export function ControlPanel() {
                   transition:
                     sidebarDragWidth !== null
                       ? "none"
-                      : "width 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+                      : "width 240ms cubic-bezier(0.22, 1, 0.36, 1), padding 240ms cubic-bezier(0.22, 1, 0.36, 1)",
                 }
           }
           onPointerEnter={
@@ -590,11 +597,7 @@ export function ControlPanel() {
                   aria-label="Expand sidebar"
                   aria-expanded={false}
                   onClick={() => {
-                    if (pinRail) {
-                      setRailPinnedOpen((value) => !value);
-                    } else {
-                      updateWorkspace({ sidebarCollapsed: false });
-                    }
+                    if (pinRail) setRailPinnedOpen((value) => !value);
                   }}
                   className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/30 transition hover:bg-emerald-400/25"
                 >
@@ -705,23 +708,21 @@ export function ControlPanel() {
                     <PinOff className="h-4 w-4" />
                   )}
                 </button>
-                <button
-                  type="button"
-                  title="Collapse sidebar to icons"
-                  aria-label="Collapse sidebar to icons"
-                  aria-expanded
-                  onClick={() => {
-                    if (pinRail) {
+                {pinRail ? (
+                  <button
+                    type="button"
+                    title="Collapse sidebar to icons"
+                    aria-label="Collapse sidebar to icons"
+                    aria-expanded
+                    onClick={() => {
                       setRailPinnedOpen(false);
                       setRailPeek(false);
-                    } else {
-                      updateWorkspace({ sidebarCollapsed: true });
-                    }
-                  }}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl text-white/45 transition hover:bg-white/8 hover:text-white"
-                >
-                  <PanelLeftClose className="h-4 w-4" />
-                </button>
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-xl text-white/45 transition hover:bg-white/8 hover:text-white"
+                  >
+                    <PanelLeftClose className="h-4 w-4" />
+                  </button>
+                ) : null}
               </div>
             </div>
           )}
@@ -1013,6 +1014,7 @@ export function ControlPanel() {
 
         <div
           ref={centerCanFloat ? centerFloatRef : undefined}
+          data-panel-mode={centerPanelMode}
           className={centerPanelClass}
           style={centerCanFloat ? centerFloatStyle : undefined}
         >

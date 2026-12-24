@@ -700,6 +700,43 @@
 
 .appearance-drawer {
   animation: drawer-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: left, top, width, height;
+}
+
+/* Center panel: smooth handoff between docked, floating, and full-screen. */
+.center-panel {
+  transition:
+    left 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease;
+  will-change: left, top, width, height;
+}
+
+.center-panel[data-panel-mode="max"] {
+  border-radius: 0;
+  animation: center-expand 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes center-expand {
+  from {
+    opacity: 0.85;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .center-panel,
+  .center-panel[data-panel-mode="max"] {
+    transition: none;
+    animation: none;
+  }
 }
 
 /* RSS ticker banner */
