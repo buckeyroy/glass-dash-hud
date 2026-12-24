@@ -12,7 +12,6 @@ import {
   Download,
   GripHorizontal,
   ImagePlus,
-  Magnet,
   Pin,
   PinOff,
   SlidersHorizontal,
@@ -35,10 +34,7 @@ import {
   type Backdrop,
 } from "@/lib/appearance";
 import { DashIcon } from "@/components/dashboard/dash-icon";
-import {
-  useFloatingGeometry,
-  type FloatingCorner,
-} from "@/hooks/use-floating-geometry";
+import { useFloatingGeometry } from "@/hooks/use-floating-geometry";
 import {
   createPersistentStore,
   usePersistentStore,
@@ -54,20 +50,13 @@ import {
 const DRAWER_STATE_KEY = "hud-appearance-drawer-v1";
 const DRAWER_GEO_STORAGE_KEY = "hud-appearance-drawer-geo-v1";
 
-/** Drawer chrome is kept to the viewport minus the 12px edge on each side. */
-const DRAWER_MAX_HEIGHT_INSET = 24;
 const DRAWER_DEFAULT_WIDTH = 320;
+/** Vertical inset shared with the sidebar shell (100vh - 32px). */
+const DRAWER_INSET = 16;
 
 type DrawerState = { open: boolean; pinned: boolean };
 
 const DEFAULT_DRAWER_STATE: DrawerState = { open: false, pinned: false };
-
-const CORNERS: { id: FloatingCorner; label: string }[] = [
-  { id: "top-left", label: "Snap top left" },
-  { id: "top-right", label: "Snap top right" },
-  { id: "bottom-left", label: "Snap bottom left" },
-  { id: "bottom-right", label: "Snap bottom right" },
-];
 
 const BACKDROP_MODES: { id: Backdrop; label: string }[] = [
   { id: "image", label: "Room" },
@@ -257,13 +246,12 @@ export function AppearanceControls({
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [wallpaperError, setWallpaperError] = useState<string | null>(null);
-  const [showSnap, setShowSnap] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState(() =>
+    typeof window === "undefined" ? 900 : window.innerHeight
+  );
   const btnRef = useRef<HTMLButtonElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const manualResizeRef = useRef(false);
-  const interactHeightRef = useRef<number | null>(null);
   const isGradient = appearance.backdrop === "gradient";
   const isColor = appearance.backdrop === "color";
   const isCustom = appearance.backdrop === "custom";
@@ -280,10 +268,7 @@ export function AppearanceControls({
     geo,
     rootRef,
     beginMove,
-    beginResize,
-    snapToCorner,
     resetGeometry,
-    setGeometry,
     interacting,
   } = useFloatingGeometry<HTMLDivElement>({
     storageKey: DRAWER_GEO_STORAGE_KEY,
@@ -291,73 +276,26 @@ export function AppearanceControls({
     defaultHeight:
       typeof window === "undefined"
         ? 900
-        : Math.max(480, window.innerHeight - 32),
+        : Math.max(480, window.innerHeight - DRAWER_INSET * 2),
     minWidth: 280,
     minHeight: 320,
     defaultX:
       typeof window === "undefined"
         ? 32
         : Math.max(12, window.innerWidth - DRAWER_DEFAULT_WIDTH - 16),
-    defaultY: 12,
+    defaultY: DRAWER_INSET,
     onEscape: () => updateDrawer({ open: false, pinned: false }),
   });
 
-  // Track an explicit height resize so auto-fit never fights a drag or undoes
-  // a size the user chose by hand.
-  useEffect(() => {
-    if (interacting) {
-      if (interactHeightRef.current === null) {
-        interactHeightRef.current = geo.height;
-      }
-      return;
-    }
-    if (interactHeightRef.current !== null) {
-      if (Math.abs(geo.height - interactHeightRef.current) > 6) {
-        manualResizeRef.current = true;
-      }
-      interactHeightRef.current = null;
-    }
-  }, [interacting, geo.height]);
-
-  /** Grow or shrink the drawer so every setting fits exactly, up to the viewport. */
-  const fitToContent = useCallback(() => {
-    if (!open || interacting || manualResizeRef.current) return;
-    if (typeof window === "undefined") return;
-    const root = rootRef.current;
-    const content = contentRef.current;
-    const scroller = scrollerRef.current;
-    if (!root || !content) return;
-    const chrome =
-      root.clientHeight -
-      (scroller ? scroller.clientHeight : root.clientHeight);
-    const needed = Math.ceil((chrome > 0 ? chrome : 36) + content.scrollHeight + 2);
-    const viewportCap = Math.max(320, window.innerHeight - DRAWER_MAX_HEIGHT_INSET);
-    const target = Math.min(viewportCap, Math.max(needed, 320));
-    if (Math.abs(target - geo.height) > 2) {
-      setGeometry({ height: target });
-    }
-  }, [geo.height, interacting, open, rootRef, setGeometry]);
+  /** Right drawer always matches the left sidebar shell height. */
+  const drawerHeight = Math.max(480, viewportHeight - DRAWER_INSET * 2);
+  const drawerTop = DRAWER_INSET;
 
   useEffect(() => {
-    if (!open) return;
-    const frame = window.requestAnimationFrame(fitToContent);
-    return () => window.cancelAnimationFrame(frame);
-  }, [
-    open,
-    appearance.backdrop,
-    wallpaperReady,
-    uploading,
-    wallpaperError,
-    showSnap,
-    manualResizeRef,
-    fitToContent,
-  ]);
-
-  useEffect(() => {
-    if (!open) return;
-    window.addEventListener("resize", fitToContent);
-    return () => window.removeEventListener("resize", fitToContent);
-  }, [open, fitToContent]);
+    const onResize = () => setViewportHeight(window.innerHeight);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -492,12 +430,12 @@ export function AppearanceControls({
               style={
                 {
                   left: geo.x,
-                  top: geo.y,
+                  top: drawerTop,
                   width: geo.width,
-                  height: geo.height,
+                  height: drawerHeight,
                   transition: interacting
                     ? "none"
-                    : "left 260ms cubic-bezier(0.22, 1, 0.36, 1), top 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+                    : "left 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms cubic-bezier(0.22, 1, 0.36, 1)",
                 } as CSSProperties
               }
             >
@@ -512,7 +450,6 @@ export function AppearanceControls({
                   ) {
                     return;
                   }
-                  manualResizeRef.current = false;
                   resetGeometry();
                 }}
               >
@@ -536,20 +473,6 @@ export function AppearanceControls({
                   className="flex shrink-0 items-center gap-1"
                   data-no-drag="true"
                 >
-                  <button
-                    type="button"
-                    title="Snap drawer to a corner"
-                    aria-label="Toggle corner snap controls"
-                    aria-expanded={showSnap}
-                    onClick={() => setShowSnap((value) => !value)}
-                    className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
-                      showSnap
-                        ? "bg-white/12 text-white"
-                        : "bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    <Magnet className="h-3.5 w-3.5" />
-                  </button>
                   <button
                     type="button"
                     title={pinned ? "Unpin drawer" : "Pin drawer open"}
@@ -580,46 +503,12 @@ export function AppearanceControls({
                   </button>
                 </div>
               </div>
-              {showSnap ? (
-                <div
-                  data-no-drag="true"
-                  className="flex items-center gap-1.5 border-b border-white/10 bg-black/20 px-3 py-1.5"
-                >
-                  <Magnet className="h-3 w-3 shrink-0 text-white/45" />
-                  <span className="mr-0.5 shrink-0 text-[10px] text-white/60">
-                    Snap to
-                  </span>
-                  {CORNERS.map((corner) => (
-                    <button
-                      key={corner.id}
-                      type="button"
-                      title={corner.label}
-                      aria-label={corner.label}
-                      onClick={() => snapToCorner(corner.id)}
-                      className="liquid-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/6 text-white/55 hover:bg-emerald-400/20 hover:text-emerald-100"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`block h-2.5 w-2.5 rounded-[3px] border border-current ${
-                          corner.id === "top-left"
-                            ? "border-t-2 border-l-2"
-                            : corner.id === "top-right"
-                              ? "border-t-2 border-r-2"
-                              : corner.id === "bottom-left"
-                                ? "border-b-2 border-l-2"
-                                : "border-b-2 border-r-2"
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-              ) : null}
               <div
                 ref={scrollerRef}
                 className="min-h-0 flex-1 overflow-y-auto"
                 data-no-drag="true"
               >
-                <div ref={contentRef} className="p-2.5 pt-1.5">
+                <div className="p-2.5 pt-1.5">
                   <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-1.5">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold">Liquid glass</p>
@@ -1184,15 +1073,6 @@ export function AppearanceControls({
                     </div>
                   </section>
                 </div>
-              </div>
-              <div
-                role="separator"
-                aria-label="Resize appearance drawer"
-                title="Drag to resize"
-                className="absolute bottom-0 right-0 z-10 h-6 w-6 cursor-nwse-resize touch-none"
-                onPointerDown={beginResize}
-              >
-                <span className="absolute bottom-2 right-1.5 h-2.5 w-2.5 rounded-br-md border-b-2 border-r-2 border-white/30" />
               </div>
             </div>,
             document.body

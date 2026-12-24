@@ -34,6 +34,9 @@ import {
 } from "@/components/dashboard/dash-icon";
 import {
   GripHorizontal,
+  Magnet,
+  Maximize2,
+  Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
   Pin,
@@ -119,6 +122,7 @@ export function ControlPanel() {
   const [railPeek, setRailPeek] = useState(false);
   /** Pinned-rail explicit expand: overrides hover peek until compressed again. */
   const [railPinnedOpen, setRailPinnedOpen] = useState(false);
+  const [showRailSnap, setShowRailSnap] = useState(false);
   const railIconOnly = pinRail ? !(railPeek || railPinnedOpen) : sidebarCollapsed;
 
   const {
@@ -126,6 +130,7 @@ export function ControlPanel() {
     rootRef: sidebarFloatRef,
     beginMove: beginSidebarMove,
     beginResize: beginSidebarResize,
+    snapToCorner: snapSidebarToCorner,
     resetGeometry: resetSidebarGeometry,
     interacting: sidebarInteracting,
   } = useFloatingGeometry<HTMLElement>({
@@ -140,6 +145,31 @@ export function ControlPanel() {
     defaultX: 24,
     defaultY: 16,
   });
+
+  const {
+    geo: centerGeo,
+    rootRef: centerFloatRef,
+    beginMove: beginCenterMove,
+    beginResize: beginCenterResize,
+    resetGeometry: resetCenterGeometry,
+    interacting: centerInteracting,
+  } = useFloatingGeometry<HTMLDivElement>({
+    storageKey: "hud-floating-center-geo-v1",
+    defaultWidth:
+      typeof window === "undefined"
+        ? 1200
+        : Math.max(480, window.innerWidth - 96),
+    defaultHeight:
+      typeof window === "undefined"
+        ? 800
+        : Math.max(480, window.innerHeight - 32),
+    minWidth: 420,
+    minHeight: 360,
+    defaultX: 32,
+    defaultY: 16,
+  });
+  const [centerMaximized, setCenterMaximized] = useState(false);
+  const centerCanFloat = floatSidebar && !centerMaximized;
 
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
@@ -338,11 +368,14 @@ export function ControlPanel() {
   }
   const shellBase =
     "h-[calc(100vh-32px)] min-h-[540px] w-full max-w-[1440px]";
-  const shellClass = floatSidebar
-    ? `flex ${shellBase} gap-3 sm:gap-4`
-    : `glass-panel flex ${shellBase} overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]`;
-  const outerClass =
-    "relative flex min-h-screen w-full items-center justify-center overflow-x-hidden px-3 py-4 sm:px-8";
+  const shellClass = centerMaximized
+    ? "flex h-screen min-h-[540px] w-full max-w-none"
+    : floatSidebar
+      ? `flex ${shellBase} gap-3 sm:gap-4`
+      : `glass-panel flex ${shellBase} overflow-hidden rounded-[30px] shadow-[0_30px_90px_rgba(0,0,0,0.4)]`;
+  const outerClass = centerMaximized
+    ? "relative flex min-h-screen w-full items-center justify-center overflow-hidden p-0"
+    : "relative flex min-h-screen w-full items-center justify-center overflow-x-hidden px-3 py-4 sm:px-8";
   const floatSidebarReserve = (() => {
     if (!floatSidebar || typeof window === "undefined") return 0;
     const railLeft = sidebarGeo.x;
@@ -363,6 +396,24 @@ export function ControlPanel() {
   })();
   const floatSidebarReserveLeft =
     floatSidebarReserve && !floatSidebarReserveRight ? floatSidebarReserve : 0;
+  const centerFloatStyle: CSSProperties = {
+    left: centerGeo.x,
+    top: centerGeo.y,
+    width: centerGeo.width,
+    height: centerGeo.height,
+    transition: centerInteracting
+      ? "none"
+      : "left 240ms cubic-bezier(0.22, 1, 0.36, 1), top 240ms cubic-bezier(0.22, 1, 0.36, 1), width 240ms cubic-bezier(0.22, 1, 0.36, 1), height 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+  };
+  const centerPanelClass = centerMaximized
+    ? "glass-panel relative z-10 flex h-screen min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden"
+    : centerCanFloat
+      ? "glass-panel fixed z-20 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)]"
+      : `flex min-w-0 flex-1 flex-col ${
+          floatSidebar
+            ? "glass-panel overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)]"
+            : ""
+        }`;
 
   function onSidebarItemClick(id: string) {
     if (id === "home") {
@@ -431,15 +482,19 @@ export function ControlPanel() {
       <div className={shellClass}>
         <aside
           ref={floatSidebar ? sidebarFloatRef : undefined}
-          className={`hidden shrink-0 flex-col py-4 lg:flex ${
-            floatSidebar
-              ? "glass-panel fixed z-30 overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.52)]"
-              : `relative ${
-                  railIconOnly
-                    ? "overflow-visible"
-                    : "overflow-hidden"
-                } liquid-menu border-r border-white/8 bg-black/12`
-          }${railIconOnly ? " px-3" : " px-4"}`}
+          className={
+            centerMaximized
+              ? "hidden"
+              : `hidden shrink-0 flex-col py-4 lg:flex ${
+                  floatSidebar
+                    ? "glass-panel fixed z-30 overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.52)]"
+                    : `relative ${
+                        railIconOnly
+                          ? "overflow-visible"
+                          : "overflow-hidden"
+                      } liquid-menu border-r border-white/8 bg-black/12`
+                }${railIconOnly ? " px-3" : " px-4"}`
+          }
           style={
             floatSidebar
               ? floatSidebarStyle
@@ -563,6 +618,22 @@ export function ControlPanel() {
                     <Unplug className="h-3.5 w-3.5" />
                   )}
                 </button>
+                {floatSidebar ? (
+                  <button
+                    type="button"
+                    title="Snap sidebar to a corner"
+                    aria-label="Toggle corner snap controls"
+                    aria-expanded={showRailSnap}
+                    onClick={() => setShowRailSnap((value) => !value)}
+                    className={`flex h-7 w-7 items-center justify-center rounded-xl transition ${
+                      showRailSnap
+                        ? "bg-white/12 text-white"
+                        : "bg-white/6 text-white/55 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    <Magnet className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
               </div>
             </div>
           ) : (
@@ -595,6 +666,22 @@ export function ControlPanel() {
                     <Unplug className="h-4 w-4" />
                   )}
                 </button>
+                {floatSidebar ? (
+                  <button
+                    type="button"
+                    title="Snap sidebar to a corner"
+                    aria-label="Toggle corner snap controls"
+                    aria-expanded={showRailSnap}
+                    onClick={() => setShowRailSnap((value) => !value)}
+                    className={`flex h-8 w-8 items-center justify-center rounded-xl transition ${
+                      showRailSnap
+                        ? "bg-white/12 text-white"
+                        : "text-white/45 hover:bg-white/8 hover:text-white"
+                    }`}
+                  >
+                    <Magnet className="h-4 w-4" />
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   title={pinRail ? "Unpin icon rail" : "Pin icon-only rail"}
@@ -638,6 +725,36 @@ export function ControlPanel() {
               </div>
             </div>
           )}
+
+          {floatSidebar && showRailSnap ? (
+            <div className="mb-2 flex items-center justify-center gap-1 border-y border-white/10 bg-black/20 px-2 py-1.5">
+              {(["top-left", "top-right", "bottom-left", "bottom-right"] as const).map(
+                (corner) => (
+                  <button
+                    key={corner}
+                    type="button"
+                    title={`Snap sidebar ${corner.replace("-", " ")}`}
+                    aria-label={`Snap sidebar ${corner.replace("-", " ")}`}
+                    onClick={() => snapSidebarToCorner(corner)}
+                    className="liquid-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/6 text-white/55 hover:bg-emerald-400/20 hover:text-emerald-100"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`block h-2.5 w-2.5 rounded-[3px] border border-current ${
+                        corner === "top-left"
+                          ? "border-t-2 border-l-2"
+                          : corner === "top-right"
+                            ? "border-t-2 border-r-2"
+                            : corner === "bottom-left"
+                              ? "border-b-2 border-l-2"
+                              : "border-b-2 border-r-2"
+                      }`}
+                    />
+                  </button>
+                )
+              )}
+            </div>
+          ) : null}
 
           <nav className="mt-4" aria-label="Workspaces">
             <p
@@ -895,12 +1012,64 @@ export function ControlPanel() {
         </aside>
 
         <div
-          className={`flex min-w-0 flex-1 flex-col ${
-            floatSidebar
-              ? "glass-panel overflow-hidden rounded-[26px] shadow-[0_24px_70px_rgba(0,0,0,0.42)]"
-              : ""
-          }`}
+          ref={centerCanFloat ? centerFloatRef : undefined}
+          className={centerPanelClass}
+          style={centerCanFloat ? centerFloatStyle : undefined}
         >
+          <div
+            className="flex shrink-0 items-center gap-1.5 border-b border-white/8 bg-black/10 px-2 py-1"
+            data-no-drag="true"
+          >
+            <div
+              role="separator"
+              aria-label="Drag to move panel"
+              title="Drag to move · double-click to reset"
+              onPointerDown={
+                centerCanFloat
+                  ? (event) => beginCenterMove(event)
+                  : undefined
+              }
+              onDoubleClick={
+                centerCanFloat ? () => resetCenterGeometry() : undefined
+              }
+              className={`flex flex-1 items-center gap-2 rounded-lg px-1.5 py-1 ${
+                centerCanFloat
+                  ? "cursor-grab touch-none select-none active:cursor-grabbing"
+                  : "cursor-default"
+              }`}
+            >
+              <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-white/30" />
+              <span className="text-[11px] uppercase tracking-[0.16em] text-white/35">
+                {panelTitle(panel)}
+              </span>
+            </div>
+            <button
+              type="button"
+              title={
+                centerMaximized
+                  ? "Restore panels"
+                  : "Expand panel to fill the screen"
+              }
+              aria-label={
+                centerMaximized
+                  ? "Restore panels"
+                  : "Expand panel to fill the screen"
+              }
+              aria-pressed={centerMaximized}
+              onClick={() => setCenterMaximized((value) => !value)}
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${
+                centerMaximized
+                  ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/30"
+                  : "text-white/45 hover:bg-white/8 hover:text-white"
+              }`}
+            >
+              {centerMaximized ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
           <header className="flex items-center gap-3 border-b border-white/8 px-4 py-2.5 sm:px-7">
             <div className="min-w-0 flex-1">
               <NewsTicker />
@@ -1027,6 +1196,17 @@ export function ControlPanel() {
               })}
             </div>
           </main>
+          {centerCanFloat ? (
+            <div
+              role="separator"
+              aria-label="Resize panel"
+              title="Drag to resize"
+              className="absolute bottom-0 right-0 z-20 h-6 w-6 cursor-nwse-resize touch-none"
+              onPointerDown={(event) => beginCenterResize(event)}
+            >
+              <span className="absolute bottom-2 right-1.5 h-2.5 w-2.5 rounded-br-md border-b-2 border-r-2 border-white/30" />
+            </div>
+          ) : null}
         </div>
       </div>
 
