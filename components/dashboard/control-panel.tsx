@@ -160,12 +160,6 @@ export function ControlPanel() {
   const [centerMaximized, setCenterMaximized] = useState(false);
   const centerCanFloat = floatSidebar && !centerMaximized;
 
-  const today = new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-  }).format(new Date());
-
   const boardId = boardIdFor(panel);
   const board = BOARD_CONFIG[boardId];
   const { order, reorderPinned, unpin, togglePinned } = useWidgetOrder(
@@ -1070,16 +1064,7 @@ export function ControlPanel() {
           </header>
 
           <main className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-9">
-            <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
-              <div className="min-w-0 shrink-0">
-                <h1 className="text-3xl font-semibold tracking-tight">
-                  {panelTitle(panel)}
-                </h1>
-                <p className="mt-1 text-sm text-white/55">{today}</p>
-              </div>
-            </header>
-
-            <nav className="mt-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+            <nav className="flex gap-2 overflow-x-auto pb-1 lg:hidden">
               {sidebarItems.map((item) => {
                 const iconName = sidebarIcon(panel, item.id);
                 const active = isSidebarActive(item.id);
