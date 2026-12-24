@@ -758,14 +758,7 @@ export function ControlPanel() {
           ) : null}
 
           <nav className="mt-4" aria-label="Workspaces">
-            <p
-              className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
-                railIconOnly ? "sr-only" : ""
-              }`}
-            >
-              Workspaces
-            </p>
-            <div className="mt-1.5 space-y-0.5">
+            <div className="space-y-0.5">
               {WORKSPACES.map((workspace) => (
                 <button
                   key={workspace.id}
@@ -794,14 +787,7 @@ export function ControlPanel() {
             className="mt-3 min-h-0 flex-1 overflow-y-auto"
             aria-label={panelTitle(panel)}
           >
-            <p
-              className={`px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-white/35 ${
-                railIconOnly ? "sr-only" : ""
-              }`}
-            >
-              {panelTitle(panel)}
-            </p>
-            <div className="mt-1.5 space-y-0.5">
+            <div className="space-y-0.5">
               {sidebarItems.map((item) => {
                 const iconName = sidebarIcon(panel, item.id);
                 const active = isSidebarActive(item.id);
