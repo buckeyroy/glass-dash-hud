@@ -883,10 +883,6 @@
     animation: none;
   }
 
-  .news-ticker-track {
-    animation: none;
-  }
-
   .expand-card,
   .expand-card[data-state="idle"]:hover {
     animation: none;
