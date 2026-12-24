@@ -30,7 +30,6 @@ const SYSTEM_VIEWS: readonly SystemView[] = [
   "disk",
   "network",
   "processes",
-  "uptime",
 ];
 const APP_VIEWS: readonly AppId[] = ["home", ...APPS.map((app) => app.id)];
 const AI_VIEWS: readonly AiToolId[] = [

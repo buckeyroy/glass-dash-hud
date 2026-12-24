@@ -10,5 +10,4 @@ export const WIDGET_CATALOG: Record<
   disk: { title: "Disk", accent: "bg-emerald-400" },
   network: { title: "Network", accent: "bg-emerald-400" },
   processes: { title: "Top processes", accent: "bg-rose-400" },
-  uptime: { title: "Uptime", accent: "bg-emerald-300" },
 };

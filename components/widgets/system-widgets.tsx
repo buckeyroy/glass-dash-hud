@@ -15,8 +15,7 @@ type SystemWidgetType =
   | "ram"
   | "disk"
   | "network"
-  | "processes"
-  | "uptime";
+  | "processes";
 
 function formatGb(value: number) {
   return value >= 1000 ? `${(value / 1000).toFixed(2)} TB` : `${value.toFixed(0)} GB`;
@@ -256,6 +255,21 @@ export function SystemWidgetBody({
             upload={metrics.netUpHistory}
             className="h-14 w-full"
           />
+          <div className="flex items-center justify-between gap-2 text-[11px] text-white/70">
+            <span className="flex items-center gap-1.5">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  metrics.live ? "bg-emerald-400" : "bg-amber-300"
+                }`}
+              />
+              {metrics.live
+                ? metrics.hostLabel ?? "Local host"
+                : "Simulated host"}
+            </span>
+            <span className="tabular-nums">
+              Uptime {formatUptime(metrics.uptimeSec)}
+            </span>
+          </div>
         </div>
       );
     case "processes":
@@ -266,24 +280,6 @@ export function SystemWidgetBody({
             <span>CPU · Memory</span>
           </div>
           <ProcessLines rows={metrics.processes} limit={8} />
-        </div>
-      );
-    case "uptime":
-      return (
-        <div>
-          <p className="text-2xl font-semibold leading-none tracking-tight">
-            {formatUptime(metrics.uptimeSec)}
-          </p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-white/70">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                metrics.live ? "bg-emerald-400" : "bg-amber-300"
-              }`}
-            />
-            {metrics.live
-              ? `${metrics.hostLabel ?? "Local host"} · live OS telemetry`
-              : "Simulated host · live collector unavailable"}
-          </p>
         </div>
       );
     default:

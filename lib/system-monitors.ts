@@ -5,8 +5,7 @@ export type SystemView =
   | "ram"
   | "disk"
   | "network"
-  | "processes"
-  | "uptime";
+  | "processes";
 
 export type SystemMonitorMeta = {
   id: Exclude<SystemView, "home">;
@@ -19,7 +18,6 @@ export const SYSTEM_MONITORS: SystemMonitorMeta[] = [
   { id: "gpu", label: "GPU", blurb: "Core load, VRAM, temp, and clock" },
   { id: "ram", label: "Memory", blurb: "RAM usage and top consumers" },
   { id: "disk", label: "Disk", blurb: "Per-drive storage" },
-  { id: "network", label: "Network", blurb: "Download and upload" },
+  { id: "network", label: "Network", blurb: "Download, upload, and uptime" },
   { id: "processes", label: "Processes", blurb: "Top running processes" },
-  { id: "uptime", label: "Uptime", blurb: "Session timer" },
 ];

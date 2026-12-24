@@ -23,7 +23,6 @@ import {
   Sparkles,
   AudioLines,
   AppWindow,
-  Timer,
   Wifi,
   Wrench,
   Bot,
@@ -93,7 +92,6 @@ const SYSTEM_ICONS: Record<Exclude<SystemView, "home">, ComponentType<{ classNam
   disk: HardDrive,
   network: Wifi,
   processes: ListTree,
-  uptime: Timer,
 };
 
 const BROWSER_ICONS: Record<string, ComponentType<{ className?: string }>> = {

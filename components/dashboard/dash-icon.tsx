@@ -41,7 +41,6 @@ import {
   ShoppingCart,
   Sparkles,
   SquareTerminal,
-  Timer,
   Wifi,
   Wrench,
 } from "lucide-react";
@@ -95,7 +94,6 @@ const LINE: Record<string, IconCmp> = {
   "system:disk": HardDrive,
   "system:network": Wifi,
   "system:processes": ListTree,
-  "system:uptime": Timer,
   "browser:home": LayoutDashboard,
   "browser:ddg": Search,
   "browser:hn": Newspaper,
@@ -136,7 +134,6 @@ const GLYPH: Record<string, IconCmp> = {
   "system:disk": HardDrive,
   "system:network": Wifi,
   "system:processes": ListTree,
-  "system:uptime": Timer,
   "browser:home": Home,
   "browser:ddg": Search,
   "browser:hn": Flame,

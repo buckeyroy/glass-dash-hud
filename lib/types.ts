@@ -4,8 +4,7 @@ export type WidgetType =
   | "gpu"
   | "disk"
   | "network"
-  | "processes"
-  | "uptime";
+  | "processes";
 
 export type ProcessRow = {
   pid: number;

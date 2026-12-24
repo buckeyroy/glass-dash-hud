@@ -17,7 +17,6 @@ const SYSTEM_ACCENTS: Record<Exclude<SystemView, "home">, string> = {
   disk: "#4ade80",
   network: "#34d399",
   processes: "#fb7185",
-  uptime: "#86efac",
 };
 
 function reportSystemCounts(metrics: ReturnType<typeof useMetrics>) {
@@ -36,7 +35,6 @@ function reportSystemCounts(metrics: ReturnType<typeof useMetrics>) {
   );
   reportWidgetCount("network", Math.round(metrics.netDown));
   reportWidgetCount("processes", metrics.processes.length);
-  reportWidgetCount("uptime", Math.max(1, Math.floor(metrics.uptimeSec / 3600)));
 }
 
 export function SystemCountsBridge() {
