@@ -433,17 +433,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .liquid-btn {
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"]) .liquid-btn {
     transition: none;
   }
-  .liquid-btn:hover,
-  .liquid-btn:active {
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"]) .liquid-btn:hover,
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"]) .liquid-btn:active {
     transform: none;
   }
-  .liquid-btn:hover,
-  .expand-card[data-state="idle"]:hover,
-  :root[data-hover-wobble="on"] .liquid-btn:hover,
-  :root[data-hover-wobble="on"] .expand-card[data-state="idle"]:hover {
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"]) .liquid-btn:hover {
     animation: none !important;
   }
   :root:not([data-liquid="off"]) .liquid-btn::after {
@@ -603,7 +600,7 @@
 }
 
 .primary-widget-grid > [data-grid-size="wide"] .expand-card {
-  min-height: var(--tile-height, 300px);
+  min-height: var(--tile-height, clamp(260px, 27cqw, 380px));
 }
 
 .primary-widget-grid > [data-grid-size="normal"] .expand-card-body,
@@ -659,22 +656,76 @@
   gap: 1.25rem;
 }
 
-@media (min-width: 760px) {
+/* The board reflows from the panel's own width, not the viewport, so the
+   floating center panel keeps comfortable tiles as it is resized. */
+.board-scroll {
+  container-type: inline-size;
+  container-name: board;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+}
+
+.board-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.board-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.board-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+}
+
+@container board (min-width: 520px) {
   .primary-widget-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .primary-widget-grid > [data-grid-size="wide"] {
+    grid-column: span 2;
+  }
 }
 
-@media (min-width: 1180px) {
+@container board (min-width: 840px) {
   .primary-widget-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
+/* Drag wobble: while a tile is being dragged, the other idle tiles jiggle so
+   drop targets read as live. The dragged tile itself stays steady. */
+@keyframes tile-drag-wobble {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-1.1deg) scale(0.992);
+  }
+  75% {
+    transform: rotate(1.1deg) scale(0.992);
+  }
+}
+
+.primary-widget-grid.is-dragging
+  .expand-card[data-state="idle"]:not([data-dragging="true"]) {
+  animation: tile-drag-wobble 280ms ease-in-out infinite;
+}
+
+.primary-widget-grid.is-dragging
+  .expand-card[data-dragging="true"] {
+  animation: none !important;
+  transform: scale(0.98) rotate(-0.6deg) !important;
+  box-shadow: none;
+  opacity: 0.86;
+}
+
 /* Tile layout modes: normal in a grid column, wide shares a row with other
    tiles, and full fills the whole board width for a focused workspace. */
 .primary-widget-grid > [data-grid-size="full"] .expand-card {
-  min-height: min(600px, calc(100vh - 300px));
+  min-height: clamp(420px, 56cqw, 680px);
   cursor: default;
 }
 
@@ -732,8 +783,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .center-panel,
-  .center-panel[data-panel-mode="max"] {
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"]) .center-panel,
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"])
+    .center-panel[data-panel-mode="max"] {
     transition: none;
     animation: none;
   }
@@ -879,23 +931,28 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board-slide {
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"]) .board-slide {
     animation: none;
   }
 
-  .expand-card,
-  .expand-card[data-state="idle"]:hover {
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"]) .expand-card,
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"])
+    .expand-card[data-state="idle"]:hover {
     animation: none;
     transition: none;
     transform: none;
   }
 
-  .primary-widget-grid .expand-card,
-  .primary-widget-grid .expand-card.is-entering {
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"])
+    .primary-widget-grid
+    .expand-card,
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"])
+    .primary-widget-grid
+    .expand-card.is-entering {
     animation: none;
   }
 
-  .exit-ghost {
+  :root:not([data-motion="fluid"]):not([data-motion="cinematic"]) .exit-ghost {
     animation: none;
     display: none;
   }

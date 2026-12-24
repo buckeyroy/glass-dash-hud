@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 
 /**
- * Structural animations (FLIP reorder, tile exit) should stop when the OS asks
- * for reduced motion OR when the appearance drawer's Motion preset is "off".
+ * Structural animations (FLIP reorder, tile exit, cascade enter) should stop
+ * when the Motion preset is "off". Explicit Full / Cinematic choices in the
+ * Appearance drawer win over the OS reduced-motion setting; Subtle and the
+ * pre-hydration default still respect it.
  */
 export function useMotionEnabled() {
   const [enabled, setEnabled] = useState(true);
@@ -12,8 +14,16 @@ export function useMotionEnabled() {
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => {
-      const off = document.documentElement.dataset.motion === "off";
-      setEnabled(!media.matches && !off);
+      const mode = document.documentElement.dataset.motion;
+      if (mode === "off") {
+        setEnabled(false);
+        return;
+      }
+      if (mode === "fluid" || mode === "cinematic") {
+        setEnabled(true);
+        return;
+      }
+      setEnabled(!media.matches);
     };
     update();
     media.addEventListener("change", update);

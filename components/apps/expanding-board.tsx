@@ -552,6 +552,7 @@ export function ExpandingBoard({
                     if (el) flipCards.current.set(card.id, el);
                     else flipCards.current.delete(card.id);
                   }}
+                  dragging={dragId === card.id && !draggingClosedTile}
                   draggable
                   onDragStart={(id) => setDragId(id)}
                   onDragEnd={() => setDragId(null)}
@@ -779,8 +780,6 @@ function DropTarget({
       className={`relative transition-[box-shadow,transform] duration-200 ease-out ${
         gridSize === "full" ? "col-span-full" : ""
       } ${
-        gridSize === "wide" ? "min-[760px]:col-span-2" : ""
-      } ${
         hover && active
           ? "rounded-[22px] shadow-[0_0_0_2px_rgba(52,211,153,0.5),0_0_0_6px_rgba(52,211,153,0.12)]"
           : "shadow-[0_0_0_0px_rgba(52,211,153,0),0_0_0_0px_rgba(52,211,153,0)]"
@@ -844,6 +843,7 @@ function BoardCardView({
   onToggleFull,
   onUnpin,
   cardRef,
+  dragging,
   draggable,
   onDragStart,
   onDragEnd,
@@ -860,6 +860,7 @@ function BoardCardView({
   onToggleFull: (id: string) => void;
   onUnpin: (id: string) => void;
   cardRef?: (el: HTMLElement | null) => void;
+  dragging?: boolean;
   draggable?: boolean;
   onDragStart?: (id: string) => void;
   onDragEnd?: () => void;
@@ -873,6 +874,7 @@ function BoardCardView({
       ref={cardRef}
       data-state={isFull ? "front" : "idle"}
       data-size={size}
+      data-dragging={dragging ? "true" : undefined}
       draggable={draggable}
       onDragStart={(event) => {
         event.dataTransfer.setData("text/plain", card.id);

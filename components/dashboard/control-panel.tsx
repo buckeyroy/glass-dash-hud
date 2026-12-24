@@ -1063,7 +1063,7 @@ export function ControlPanel() {
             />
           </header>
 
-          <main className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:p-9">
+          <main className="board-scroll min-h-0 flex-1 overflow-y-auto p-4 pb-24 sm:p-6 sm:pb-24 lg:px-9 lg:pt-9 lg:pb-6">
             <nav className="flex gap-2 overflow-x-auto pb-1 lg:hidden">
               {sidebarItems.map((item) => {
                 const iconName = sidebarIcon(panel, item.id);
